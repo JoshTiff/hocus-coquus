@@ -41,6 +41,9 @@
                         <p class="recipe-description"
                            th:if="${recipe.recipeDescription != null and !#strings.isEmpty(recipe.recipeDescription)}"
                            th:text="${recipe.recipeDescription}">Recipe description</p>
+                        <a class="btn recipe-edit-button"
+                           th:if="${isRecipeOwner}"
+                           th:href="@{/edit/recipe(id=${recipe.recipeId})}">Edit recipe</a>
                     </div>
                 </section>
 

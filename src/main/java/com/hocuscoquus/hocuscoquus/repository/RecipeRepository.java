@@ -3,7 +3,10 @@ package com.hocuscoquus.hocuscoquus.repository;
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
 import com.hocuscoquus.hocuscoquus.entity.Reaction;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
+import com.hocuscoquus.hocuscoquus.model.ReactionType;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.NativeQuery;
@@ -24,6 +27,18 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Recipe> findForUpdateByRecipeIdAndAccount_AccountId(long recipeId, long accountId);
+
+    @Query(value = """
+            SELECT r
+            FROM Recipe r
+            LEFT JOIN r.reactions reaction ON reaction.reactionType = :positiveType
+            GROUP BY r
+            ORDER BY COUNT(reaction) DESC, r.recipeName ASC
+            """,
+            countQuery = "SELECT COUNT(r) FROM Recipe r")
+    Page<Recipe> findAllByLikeCount(
+            @Param("positiveType") ReactionType positiveType, Pageable pageable);
+
     @Query("SELECT reaction FROM Reaction reaction WHERE reaction.recipe.recipeId = :recipeId")
     List<Reaction> findByRecipe_RecipeId(@Param("recipeId") long recipeId);
 

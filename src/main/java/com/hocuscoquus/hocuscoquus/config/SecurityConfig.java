@@ -37,6 +37,7 @@ public class SecurityConfig {
 						"/recipe/similarto/*",
 						"/api/recipe/*/print",
 						"/api/recipe/*/share/email",
+						"/browse-recipes",
 						"/search",
 						"/signup").permitAll()
 						.anyRequest().authenticated())

@@ -99,6 +99,12 @@ public class RecipeService {
         return recipeRepository.findByAccount_AccountIdOrderByRecipeNameAsc(accountId);
     }
 
+    @Transactional(readOnly = true)
+    public Page<Recipe> browseRecipes(int page) {
+        return recipeRepository.findAllByLikeCount(
+                ReactionType.POSITIVE, PageRequest.of(page, 9));
+    }
+
     public Recipe getOwnedRecipe(long recipeId, long accountId) {
         return recipeRepository.findByRecipeIdAndAccount_AccountId(recipeId, accountId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found"));

@@ -13,7 +13,7 @@
                 <p th:if="${#lists.isEmpty(recipes)}">You have no uploaded recipes to edit.</p>
                 <ul th:unless="${#lists.isEmpty(recipes)}">
                     <li th:each="item : ${recipes}">
-                        <a class="link" th:href="@{/edit/recipe(id=${item.recipeId})}"
+                        <a class="link" th:href="@{/recipe/{recipeId}(recipeId=${item.recipeId})}"
                            th:text="${item.recipeName}">Recipe name</a>
                     </li>
                 </ul>

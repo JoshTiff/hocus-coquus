@@ -11,9 +11,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 
@@ -77,5 +80,24 @@ public class ViewRecipeTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("recipe"))
                 .andExpect(model().attributeHasNoErrors("recipe"));
+    }
+
+    @Test
+    void editRecipeButtonIsShownOnlyToRecipeOwner() throws Exception {
+        mockMvc.perform(get("/recipe/" + recipeID).with(user(new AccountDetails(account))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("recipe-edit-button")));
+
+        Account otherAccount = accountService.createAccount("Other", "other@example.com", "storedHash");
+        mockMvc.perform(get("/recipe/" + recipeID).with(user(new AccountDetails(otherAccount))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("recipe-edit-button"))));
+    }
+
+    @Test
+    void homePageBrowseRecipesLinksUseBrowseRoute() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/browse-recipes\"")));
     }
 }

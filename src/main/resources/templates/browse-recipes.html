@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head('Browse Recipes')}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: site-header}"></header>
+
+        <main class="panel browse-page">
+            <h1 class="browse-page-title">Browse Recipes</h1>
+
+            <section class="browse-search" role="search" aria-label="Search recipes">
+                <label class="browse-search-label" for="browse-search-input">Search recipes</label>
+                <input id="browse-search-input" type="search" placeholder="Search recipes" />
+                <button class="btn" type="button">Search</button>
+            </section>
+
+            <p class="browse-empty-state" th:if="${recipes.isEmpty()}">
+                No recipes have been added yet.
+            </p>
+
+            <ul class="browse-grid" th:unless="${recipes.isEmpty()}">
+                <li class="browse-card" th:each="recipe : ${recipes.content}">
+                    <a class="browse-card-link" th:href="@{/recipe/{recipeId}(recipeId=${recipe.recipeId})}">
+                        <img class="browse-card-image"
+                             th:if="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                             th:src="${recipe.image}"
+                             th:alt="${recipe.recipeName}" />
+                        <div class="browse-card-placeholder"
+                             th:unless="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                             aria-label="No image available">
+                            No image
+                        </div>
+                        <span class="browse-card-name" th:text="${recipe.recipeName}">Recipe name</span>
+                    </a>
+                </li>
+            </ul>
+
+            <nav class="browse-pagination" th:if="${recipes.totalPages > 0}" aria-label="Recipe pages">
+                <a class="browse-page-arrow btn"
+                   th:if="${recipes.hasPrevious()}"
+                   th:href="@{/browse-recipes(page=${recipes.number - 1})}"
+                   aria-label="Previous page">&larr;</a>
+                <span class="browse-page-status"
+                      th:text="|Page ${recipes.number + 1} of ${recipes.totalPages}|">Page 1 of 1</span>
+                <a class="browse-page-arrow btn"
+                   th:if="${recipes.hasNext()}"
+                   th:href="@{/browse-recipes(page=${recipes.number + 1})}"
+                   aria-label="Next page">&rarr;</a>
+            </nav>
+        </main>
+    </body>
+</html>
