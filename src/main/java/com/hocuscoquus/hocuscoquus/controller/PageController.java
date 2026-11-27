@@ -1,6 +1,7 @@
 package com.hocuscoquus.hocuscoquus.controller;
 
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
+import com.hocuscoquus.hocuscoquus.entity.Reaction;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.model.IngredientCreateDto;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
@@ -61,17 +62,18 @@ public class PageController {
 	public String viewRecipe(@PathVariable long recipeId,
 			@AuthenticationPrincipal AccountDetails account,
 			Model model) {
-		model.addAttribute("recipe", recipeService.getRecipeByID(
-				recipeId, account == null ? null : account.getAccountId()));
-		model.addAttribute("recipeId", recipeId);
+		Recipe recipe = recipeService.getRecipeByID(
+				recipeId, account == null ? null : account.getAccountId());
+		addRecipeViewAttributes(model, recipe, account);
 		return "view-recipe";
 	}
 
 	@GetMapping("/recipe/random")
 	public String viewRandomRecipe(@AuthenticationPrincipal AccountDetails account,
 			 Model model) {
-		model.addAttribute("recipe", recipeService.getRandomRecipe(
-				 account == null ? null : account.getAccountId()));
+		Recipe recipe = recipeService.getRandomRecipe(
+				account == null ? null : account.getAccountId());
+		addRecipeViewAttributes(model, recipe, account);
 		return "view-recipe";
 	}
 
@@ -81,14 +83,32 @@ public class PageController {
 								   Model model) {
 		List<Recipe> similarRecipes = recipeService.getSimilarRecipes(
 				recipeId, account == null ? null : account.getAccountId());
+		Recipe recipe;
 		if (!similarRecipes.isEmpty()) {
-			model.addAttribute("recipe", similarRecipes.getFirst());
+			recipe = similarRecipes.getFirst();
 		} else {
-			Recipe originalRecipe = recipeService.getRecipeByID(recipeId);
-			model.addAttribute("recipe", originalRecipe);
+			recipe = recipeService.getRecipeByID(recipeId,
+					account == null ? null : account.getAccountId());
 			model.addAttribute("fail", "No similar recipes found! How unique.");
 		}
+		addRecipeViewAttributes(model, recipe, account);
 		return "view-recipe";
+	}
+
+	private void addRecipeViewAttributes(Model model, Recipe recipe, AccountDetails account) {
+		model.addAttribute("recipe", recipe);
+		model.addAttribute("recipeId", recipe.getRecipeId());
+		model.addAttribute("reactionCounts", recipe.computeNumReactions());
+		String userReaction = null;
+		if (account != null) {
+			userReaction = recipe.getReactions().stream()
+					.filter(reaction -> reaction.getAccount().getAccountId() == account.getAccountId())
+					.map(Reaction::getReactionType)
+					.map(Enum::name)
+					.findFirst()
+					.orElse(null);
+		}
+		model.addAttribute("userReaction", userReaction);
 	}
 
 	@GetMapping("/login")
