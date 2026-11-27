@@ -1,6 +1,8 @@
 package com.hocuscoquus.hocuscoquus;
 
 import com.hocuscoquus.hocuscoquus.entity.*;
+import com.hocuscoquus.hocuscoquus.model.AccountUpdateRequest;
+import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.service.AccountService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,11 +13,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -30,6 +36,9 @@ public class ViewRecipeTest {
 
     @Autowired
     RecipeRepository recipeRepository;
+
+    @Autowired
+    IngredientRepository ingredientRepository;
 
     @Autowired
     AccountService accountService;
@@ -99,5 +108,45 @@ public class ViewRecipeTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/browse-recipes\"")));
+    }
+
+    @Test
+    void homePageDisplaysTheAuthenticatedUsersPantry() throws Exception {
+        Ingredient ingredient = new Ingredient();
+        ingredient.setIngredientName("home-pantry-" + account.getAccountId());
+        ingredient = ingredientRepository.save(ingredient);
+        assertTrue(accountService.updateAccount(
+                account.getAccountId(),
+                new AccountUpdateRequest(null, null, List.of(ingredient.getIngredientId()), null)));
+
+        mockMvc.perform(get("/").with(user(new AccountDetails(account))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(ingredient.getIngredientName())))
+                .andExpect(content().string(containsString(
+                        "<li data-ingredient-id=\"" + ingredient.getIngredientId() + "\">")));
+    }
+
+    @Test
+    void guestHomePageShowsNoPantryPlaceholdersAndPromptsLogin() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Log in</a> to add ingredients to your pantry.")))
+                .andExpect(content().string(not(containsString("<li data-ingredient-id="))));
+    }
+
+    @Test
+    void guestCanLoadStaticJavaScriptAssets() throws Exception {
+        mockMvc.perform(get("/js/index.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("pantry-form")));
+    }
+
+    @Test
+    void successfulLoginRedirectsToTheHomePage() throws Exception {
+        mockMvc.perform(post("/login")
+                        .param("email", account.getEmail())
+                        .param("password", "storedHash"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/index"));
     }
 }

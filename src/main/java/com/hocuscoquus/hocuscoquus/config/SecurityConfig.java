@@ -28,6 +28,7 @@ public class SecurityConfig {
 						"/css/**",
 						"/error",
 						"/images/**",
+						"/js/**",
 						"/api/recipe/view-recipe",
 						"/api/recipe/view-recipe/*",
 						"/api/recipe/similarto/*",

@@ -286,4 +286,14 @@ public class AccountService implements UserDetailsService {
     public List<DietaryRestriction> getDietaryRestrictionsForAccount(long accountId) {
         return accountRepository.findDietaryRestrictionsByAccountId(accountId);
     }
+
+    /**
+     * Retrieves the ingredients saved in an account's pantry.
+     *
+     * @param accountId ID of the account to query
+     * @return ingredients associated with the account
+     */
+    public List<Ingredient> getPantryIngredientsForAccount(long accountId) {
+        return ingredientRepository.findByAccounts_AccountId(accountId);
+    }
 }

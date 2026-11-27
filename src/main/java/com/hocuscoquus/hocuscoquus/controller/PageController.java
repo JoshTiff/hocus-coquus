@@ -46,7 +46,12 @@ public class PageController {
 	}
 
 	@GetMapping({ "/", "/index" })
-	public String index() {
+	public String index(@AuthenticationPrincipal AccountDetails account, Model model) {
+		model.addAttribute("isAuthenticated", account != null);
+		model.addAttribute("availableIngredients", ingredientService.getAllIngredients());
+		model.addAttribute("pantryIngredients", account == null
+				? List.of()
+				: accountService.getPantryIngredientsForAccount(account.getAccountId()));
 		return "index";
 	}
 
