@@ -7,14 +7,63 @@
         <main class="panel browse-page">
             <h1 class="browse-page-title">Browse Recipes</h1>
 
-            <section class="browse-search" role="search" aria-label="Search recipes">
-                <label class="browse-search-label" for="browse-search-input">Search recipes</label>
-                <input id="browse-search-input" type="search" placeholder="Search recipes" />
-                <button class="btn" type="button">Search</button>
-            </section>
+            <form id="browse-search-form"
+                  class="browse-search"
+                  role="search"
+                  aria-label="Search recipes"
+                  method="get"
+                  th:action="@{/search}"
+                  th:data-authenticated="${isAuthenticated}"
+                  th:data-has-restrictions="${!#lists.isEmpty(dietaryRestrictions)}"
+                  th:data-login-url="@{/login}"
+                  th:data-account-url="@{/account}">
+                <label class="browse-search-label" for="browse-search-type">Search by</label>
+                <select id="browse-search-type" name="searchType">
+                    <option value="NAME" th:selected="${searchType == 'NAME'}">Name</option>
+                    <option value="INGREDIENTS" th:selected="${searchType == 'INGREDIENTS'}">Ingredients</option>
+                    <option value="DIETARY_RESTRICTION"
+                            th:selected="${searchType == 'DIETARY_RESTRICTION'}">Dietary Restriction</option>
+                </select>
+                <label class="browse-search-label" for="browse-search-input">Search text</label>
+                <input id="browse-search-input" name="query" type="search" placeholder="Search recipes"
+                       th:disabled="${searchType == 'DIETARY_RESTRICTION'}" />
+                <div id="browse-dietary-options"
+                     class="browse-dietary-options"
+                     th:hidden="${searchType != 'DIETARY_RESTRICTION' or !isAuthenticated}">
+                    <span class="browse-dietary-options-heading">Dietary restrictions</span>
+                    <label class="browse-dietary-select-all">
+                        <input id="browse-dietary-select-all" type="checkbox" />
+                        <span>Select all</span>
+                    </label>
+                    <div id="browse-dietary-restrictions"
+                         class="browse-dietary-restriction-list">
+                        <label class="browse-dietary-restriction"
+                               th:each="restriction : ${dietaryRestrictions}">
+                            <input type="checkbox" name="dietaryRestrictionIds"
+                                   th:value="${restriction.dietaryRestrictionId}"
+                                   th:checked="${#lists.contains(selectedRestrictionIds, restriction.dietaryRestrictionId)}" />
+                            <span th:text="${restriction.dietaryRestrictionName}">Dietary restriction</span>
+                        </label>
+                    </div>
+                    <span class="browse-search-hint">Leave all unselected to use every saved restriction.</span>
+                </div>
+                <button class="btn" type="submit">Search</button>
+            </form>
+
+            <p id="browse-search-message" class="browse-search-message" role="status" aria-live="polite"
+               th:hidden="${searchMessage == null}">
+                <span th:text="${searchMessage}"></span>
+                <a th:if="${searchMessageLink == 'LOGIN'}"
+                   th:href="@{/login}"
+                   th:text="${searchMessageLinkText}">Log in</a>
+                <a th:if="${searchMessageLink == 'ACCOUNT'}"
+                   th:href="@{/account}"
+                   th:text="${searchMessageLinkText}">Continue</a>
+            </p>
 
             <p class="browse-empty-state" th:if="${recipes.isEmpty()}">
-                No recipes have been added yet.
+                <span th:if="${dietarySearchActive}">No recipes found for those dietary restrictions.</span>
+                <span th:unless="${dietarySearchActive}">No recipes have been added yet.</span>
             </p>
 
             <ul class="browse-grid" th:unless="${recipes.isEmpty()}">
@@ -37,15 +86,109 @@
             <nav class="browse-pagination" th:if="${recipes.totalPages > 0}" aria-label="Recipe pages">
                 <a class="browse-page-arrow btn"
                    th:if="${recipes.hasPrevious()}"
-                   th:href="@{/browse-recipes(page=${recipes.number - 1})}"
+                   th:href="@{/browse-recipes(page=${recipes.number - 1}, searchType=${dietarySearchActive ? 'DIETARY_RESTRICTION' : null}, dietaryRestrictionIds=${dietarySearchActive ? selectedRestrictionIds : null})}"
                    aria-label="Previous page">&larr;</a>
                 <span class="browse-page-status"
                       th:text="|Page ${recipes.number + 1} of ${recipes.totalPages}|">Page 1 of 1</span>
                 <a class="browse-page-arrow btn"
                    th:if="${recipes.hasNext()}"
-                   th:href="@{/browse-recipes(page=${recipes.number + 1})}"
+                   th:href="@{/browse-recipes(page=${recipes.number + 1}, searchType=${dietarySearchActive ? 'DIETARY_RESTRICTION' : null}, dietaryRestrictionIds=${dietarySearchActive ? selectedRestrictionIds : null})}"
                    aria-label="Next page">&rarr;</a>
             </nav>
         </main>
+        <script>
+            const browseSearchForm = document.getElementById('browse-search-form');
+            if (browseSearchForm) {
+                const searchType = document.getElementById('browse-search-type');
+                const searchInput = document.getElementById('browse-search-input');
+                const dietaryOptions = document.getElementById('browse-dietary-options');
+                const dietaryRestrictionList = document.getElementById('browse-dietary-restrictions');
+                const dietaryRestrictions = Array.from(
+                    dietaryRestrictionList.querySelectorAll('input[name="dietaryRestrictionIds"]')
+                );
+                const selectAllRestrictions = document.getElementById('browse-dietary-select-all');
+                const searchMessage = document.getElementById('browse-search-message');
+                const isAuthenticated = browseSearchForm.dataset.authenticated === 'true';
+                const hasRestrictions = browseSearchForm.dataset.hasRestrictions === 'true';
+
+                const showSearchMessage = (message, linkText, linkUrl) => {
+                    searchMessage.replaceChildren(document.createTextNode(message));
+                    if (linkText && linkUrl) {
+                        searchMessage.append(document.createTextNode(' '));
+                        const link = document.createElement('a');
+                        link.href = linkUrl;
+                        link.textContent = linkText;
+                        searchMessage.append(link);
+                    }
+                    searchMessage.hidden = false;
+                };
+
+                const updateSearchControls = (showMessage) => {
+                    const selectedType = searchType.value;
+                    const dietarySearch = selectedType === 'DIETARY_RESTRICTION';
+                    const loginRequired = !isAuthenticated && selectedType !== 'NAME';
+                    searchInput.disabled = dietarySearch || loginRequired;
+                    searchInput.classList.toggle('browse-search-input-disabled', searchInput.disabled);
+                    dietaryOptions.hidden = !dietarySearch || !isAuthenticated;
+
+                    if (!showMessage) {
+                        return;
+                    }
+                    searchMessage.hidden = true;
+                    if (loginRequired) {
+                        showSearchMessage(
+                            'You must be logged in to use this feature.',
+                            'Log in',
+                            browseSearchForm.dataset.loginUrl
+                        );
+                    } else if (dietarySearch && !hasRestrictions) {
+                        showSearchMessage(
+                            'You must have at least one dietary restriction saved to your account.',
+                            'Add dietary restrictions',
+                            browseSearchForm.dataset.accountUrl
+                        );
+                    } else if (selectedType === 'INGREDIENTS') {
+                        showSearchMessage('Ingredient search is not available yet.');
+                    } else if (selectedType === 'NAME') {
+                        showSearchMessage('Name search is not available yet.');
+                    } else {
+                        searchMessage.hidden = true;
+                    }
+                };
+
+                const updateSelectAllState = () => {
+                    const selectedCount = dietaryRestrictions.filter((restriction) => restriction.checked).length;
+                    selectAllRestrictions.checked = dietaryRestrictions.length > 0
+                        && selectedCount === dietaryRestrictions.length;
+                    selectAllRestrictions.indeterminate = selectedCount > 0
+                        && selectedCount < dietaryRestrictions.length;
+                    selectAllRestrictions.disabled = dietaryRestrictions.length === 0;
+                };
+
+                selectAllRestrictions.addEventListener('change', () => {
+                    dietaryRestrictions.forEach((restriction) => {
+                        restriction.checked = selectAllRestrictions.checked;
+                    });
+                    updateSelectAllState();
+                });
+                dietaryRestrictions.forEach((restriction) => {
+                    restriction.addEventListener('change', updateSelectAllState);
+                });
+                updateSelectAllState();
+
+                searchType.addEventListener('change', () => updateSearchControls(true));
+                browseSearchForm.addEventListener('submit', (event) => {
+                    const selectedType = searchType.value;
+                    if (selectedType !== 'DIETARY_RESTRICTION'
+                            || !isAuthenticated
+                            || !hasRestrictions) {
+                        event.preventDefault();
+                        updateSearchControls(true);
+                        return;
+                    }
+                });
+                updateSearchControls(false);
+            }
+        </script>
     </body>
 </html>

@@ -75,6 +75,41 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             """)
     List<Recipe> findRecipesWithoutDietaryRestrictions(
             @Param("dietaryRestrictions") List<DietaryRestriction> dietaryRestrictions);
+
+    @Query(value = """
+            SELECT r
+            FROM Recipe r
+            LEFT JOIN r.reactions reaction ON reaction.reactionType = :positiveType
+            WHERE r.account IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT ri
+                  FROM RecipeIngredient ri
+                  JOIN ri.ingredient i
+                  JOIN i.dietaryRestriction dr
+                  WHERE ri.recipe = r
+                    AND dr IN :dietaryRestrictions
+              )
+            GROUP BY r
+            ORDER BY COUNT(reaction) DESC, r.recipeName ASC
+            """,
+            countQuery = """
+                    SELECT COUNT(r)
+                    FROM Recipe r
+                    WHERE r.account IS NOT NULL
+                      AND NOT EXISTS (
+                          SELECT ri
+                          FROM RecipeIngredient ri
+                          JOIN ri.ingredient i
+                          JOIN i.dietaryRestriction dr
+                          WHERE ri.recipe = r
+                            AND dr IN :dietaryRestrictions
+                      )
+                    """)
+    Page<Recipe> findPageRecipesWithoutDietaryRestrictions(
+            @Param("dietaryRestrictions") List<DietaryRestriction> dietaryRestrictions,
+            @Param("positiveType") ReactionType positiveType,
+            Pageable pageable);
+
     @NativeQuery("""
         WITH matches AS (
             SELECT

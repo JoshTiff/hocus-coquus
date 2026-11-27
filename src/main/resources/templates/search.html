@@ -1,80 +1,64 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Search')}"></head>
+    <head th:replace="~{fragments/layout :: head('Search Results')}"></head>
     <body>
         <header th:replace="~{fragments/layout :: site-header}"></header>
 
-        <main class="panel">
-            <h4 class="panel-title">Given the ingredients in your cauldron, we suggest the following recipes...</h4>
+        <main class="panel browse-page search-results-page">
+            <h1 class="browse-page-title">Search Results</h1>
+            <a class="search-back-link" th:href="@{/browse-recipes}">
+                <span class="search-back-arrow" aria-hidden="true">&larr;</span>
+                <span>Back to Browse Recipes</span>
+            </a>
 
-            <p class="search-decorator">6 recipes found matching criteria.</p>
+            <p class="browse-search-message" role="status" aria-live="polite"
+               th:if="${searchMessage != null}">
+                <span th:text="${searchMessage}"></span>
+                <a th:if="${searchMessageLink == 'LOGIN'}"
+                   th:href="@{/login}"
+                   th:text="${searchMessageLinkText}">Log in</a>
+                <a th:if="${searchMessageLink == 'ACCOUNT'}"
+                   th:href="@{/account}"
+                   th:text="${searchMessageLinkText}">Add dietary restrictions</a>
+                <a th:if="${searchMessageLink == 'BROWSE'}"
+                   th:href="@{/browse-recipes}"
+                   th:text="${searchMessageLinkText}">Browse recipes</a>
+            </p>
 
-            <ul class="recipe-list">
-                <li class="recipe-card">
-                    <img th:src="@{/images/recipes/recipe-1.png}" alt="" />
-                    <span class="recipe-name">Name of Recipe One</span>
-                    <button class="btn" style="font-size: 9pt">View Recipe</button>
-                    <button class="icon">
-                        <span class="material-symbols-outlined filled"
-                            >favorite</span
-                        >
-                    </button>
-                </li>
-                <li class="recipe-card">
-                    <img th:src="@{/images/recipes/recipe-4.png}" alt="" />
-                    <span class="recipe-name">Name of Recipe Four</span>
-                    <button class="btn" style="font-size: 9pt">View Recipe</button>
-                    <button class="icon">
-                        <span class="material-symbols-outlined filled"
-                            >favorite</span
-                        >
-                    </button>
-                </li>
-                <li class="recipe-card">
-                    <img th:src="@{/images/recipes/recipe-2.png}" alt="" />
-                    <span class="recipe-name">Name of Recipe Two</span>
-                    <button class="btn" style="font-size: 9pt">View Recipe</button>
-                    <button class="icon">
-                        <span class="material-symbols-outlined filled"
-                            >favorite</span
-                        >
-                    </button>
-                </li>
-                <li class="recipe-card">
-                    <img th:src="@{/images/recipes/recipe-5.png}" alt="" />
-                    <span class="recipe-name">Name of Recipe Five</span>
-                    <button class="btn" style="font-size: 9pt">View Recipe</button>
-                    <button class="icon">
-                        <span class="material-symbols-outlined filled"
-                            >favorite</span
-                        >
-                    </button>
-                </li>
-                <li class="recipe-card">
-                    <img th:src="@{/images/recipes/recipe-3.png}" alt="" />
-                    <span class="recipe-name">Name of Recipe Three</span>
-                    <button class="btn" style="font-size: 9pt">View Recipe</button>
-                    <button class="icon">
-                        <span class="material-symbols-outlined filled"
-                            >favorite</span
-                        >
-                    </button>
-                </li>
-                <li class="recipe-card">
-                    <img th:src="@{/images/recipes/recipe-6.png}" alt="" />
-                    <span class="recipe-name">Name of Recipe Six</span>
-                    <button class="btn" style="font-size: 9pt">View Recipe</button>
-                    <button class="icon">
-                        <span class="material-symbols-outlined filled"
-                            >favorite</span
-                        >
-                    </button>
+            <p class="browse-empty-state" th:if="${recipes.isEmpty()}">
+                <span th:if="${dietarySearchActive}">No recipes found that meet your dietary restrictions.</span>
+                <span th:unless="${dietarySearchActive}">No search results to display.</span>
+            </p>
+
+            <ul class="browse-grid" th:unless="${recipes.isEmpty()}">
+                <li class="browse-card" th:each="recipe : ${recipes.content}">
+                    <a class="browse-card-link" th:href="@{/recipe/{recipeId}(recipeId=${recipe.recipeId})}">
+                        <img class="browse-card-image"
+                             th:if="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                             th:src="${recipe.image}"
+                             th:alt="${recipe.recipeName}" />
+                        <div class="browse-card-placeholder"
+                             th:unless="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                             aria-label="No image available">
+                            No image
+                        </div>
+                        <span class="browse-card-name" th:text="${recipe.recipeName}">Recipe name</span>
+                    </a>
                 </li>
             </ul>
 
-            <p class="search-decorator">Page 1 of 1</p>
-
+            <nav class="browse-pagination" th:if="${recipes.totalPages > 0}" aria-label="Search result pages">
+                <a class="browse-page-arrow btn"
+                   th:if="${recipes.hasPrevious()}"
+                   th:href="@{/search(page=${recipes.number - 1}, searchType=${searchType}, dietaryRestrictionIds=${selectedRestrictionIds})}"
+                   aria-label="Previous page">&larr;</a>
+                <span class="browse-page-status"
+                      th:text="|Page ${recipes.number + 1} of ${recipes.totalPages}|">Page 1 of 1</span>
+                <a class="browse-page-arrow btn"
+                   th:if="${recipes.hasNext()}"
+                   th:href="@{/search(page=${recipes.number + 1}, searchType=${searchType}, dietaryRestrictionIds=${selectedRestrictionIds})}"
+                   aria-label="Next page">&rarr;</a>
+            </nav>
         </main>
-
     </body>
 </html>

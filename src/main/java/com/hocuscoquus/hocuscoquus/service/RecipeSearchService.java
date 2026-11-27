@@ -2,6 +2,9 @@ package com.hocuscoquus.hocuscoquus.service;
 
 import java.util.List;
 
+import com.hocuscoquus.hocuscoquus.model.ReactionType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
@@ -36,6 +39,12 @@ public class RecipeSearchService {
 	public List<Recipe> searchRecipesByDietaryRestrictions(
 			List<DietaryRestriction> dietaryRestrictions) {
 		return recipeRepository.findRecipesWithoutDietaryRestrictions(dietaryRestrictions);
+	}
+
+	public Page<Recipe> searchRecipesByDietaryRestrictions(
+			List<DietaryRestriction> dietaryRestrictions, Pageable pageable) {
+		return recipeRepository.findPageRecipesWithoutDietaryRestrictions(
+				dietaryRestrictions, ReactionType.POSITIVE, pageable);
 	}
 
 }
