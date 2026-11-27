@@ -102,6 +102,25 @@
     box-shadow: 0 0 0 2px var(--primary);
 }
 
+.account-profile-password-hint,
+.account-info-status {
+    color: var(--white);
+    text-align: center;
+}
+
+.account-info-status {
+    min-height: 1.4em;
+}
+
+.account-info-status.is-error {
+    color: var(--light-primary);
+}
+
+.account-form .btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 .signup-page {
     padding-top: 1rem;
 }

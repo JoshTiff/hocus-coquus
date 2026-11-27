@@ -127,6 +127,17 @@ public class ViewRecipeTest {
     }
 
     @Test
+    void accountPageDisplaysTheAuthenticatedUsersProfile() throws Exception {
+        mockMvc.perform(get("/account").with(user(new AccountDetails(account))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Test\"")))
+                .andExpect(content().string(containsString("value=\"test@example.com\"")))
+                .andExpect(content().string(not(containsString("John Doe"))))
+                .andExpect(content().string(not(containsString("passwordplaceholder"))))
+                .andExpect(content().string(not(containsString(account.getPassword()))));
+    }
+
+    @Test
     void guestHomePageShowsNoPantryPlaceholdersAndPromptsLogin() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())

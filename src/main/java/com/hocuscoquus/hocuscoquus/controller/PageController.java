@@ -62,6 +62,8 @@ public class PageController {
 
 	@GetMapping("/account")
 	public String account(@AuthenticationPrincipal AccountDetails account, Model model) {
+		model.addAttribute("accountInfo",
+				accountService.getAccountByID(account.getAccountId()));
 		model.addAttribute("dietaryRestrictions",
 				accountService.getDietaryRestrictionsForAccount(account.getAccountId()));
 		model.addAttribute("ingredients", ingredientService.getAllIngredients());

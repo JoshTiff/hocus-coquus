@@ -30,6 +30,7 @@ import com.hocuscoquus.hocuscoquus.controller.AccountController;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.handler.AccountHandler;
+import com.hocuscoquus.hocuscoquus.model.AccountProfileUpdateRequest;
 import com.hocuscoquus.hocuscoquus.model.AccountUpdateRequest;
 import com.hocuscoquus.hocuscoquus.service.AccountService;
 
@@ -86,6 +87,33 @@ class UpdateAccountControllerTest {
         assertEquals("newPassword", request.newPassword());
         assertEquals(List.of(10L, 20L), request.ingredientIds());
         assertEquals(List.of("Vegetarian"), request.dietaryRestrictionNames());
+    }
+
+    @Test
+    void updateAccountProfile_validRequest_returnsNoContent() throws Exception {
+        Account updatedAccount = new Account();
+        updatedAccount.setFirstName("Updated Name");
+        updatedAccount.setEmail("updated@example.com");
+        updatedAccount.setPassword("updatedHash");
+        when(accountService.updateAccountProfile(eq(1L), any(AccountProfileUpdateRequest.class)))
+                .thenReturn(updatedAccount);
+
+        mockMvc.perform(patch("/account/api/profile")
+                .with(user(testUser()))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                        "firstName": "Updated Name",
+                        "email": "updated@example.com",
+                        "currentPassword": null,
+                        "newPassword": null
+                    }
+                    """))
+                .andExpect(status().isNoContent());
+
+        verify(accountService).updateAccountProfile(
+                eq(1L), any(AccountProfileUpdateRequest.class));
     }
 
     @Test

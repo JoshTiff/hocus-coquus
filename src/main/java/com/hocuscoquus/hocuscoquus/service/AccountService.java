@@ -17,6 +17,7 @@ import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
+import com.hocuscoquus.hocuscoquus.model.AccountProfileUpdateRequest;
 import com.hocuscoquus.hocuscoquus.model.AccountUpdateRequest;
 import com.hocuscoquus.hocuscoquus.repository.AccountRepository;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
@@ -86,6 +87,51 @@ public class AccountService implements UserDetailsService {
         // Archive the account
         acc.setArchived(true);
         accountRepository.save(acc);
+    }
+
+    @Transactional
+    public Account updateAccountProfile(long accountId, AccountProfileUpdateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Account information is required.");
+        }
+
+        Account account = accountRepository.findById(accountId);
+        if (account == null) {
+            throw new IllegalArgumentException("Account not found.");
+        }
+
+        if (request.firstName() == null || request.email() == null) {
+            throw new IllegalArgumentException("Name and email are required.");
+        }
+
+        String firstName = request.firstName().trim();
+        String email = request.email().trim();
+        if (firstName.isEmpty() || email.isEmpty()) {
+            throw new IllegalArgumentException("Name and email are required.");
+        }
+        if (firstName.length() > 255 || email.length() > 255) {
+            throw new IllegalArgumentException("Name and email must be 255 characters or fewer.");
+        }
+        if (!email.equalsIgnoreCase(account.getEmail())
+                && accountRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("An account with this email already exists.");
+        }
+
+        String newPassword = request.newPassword();
+        boolean changePassword = newPassword != null && !newPassword.isEmpty();
+        if (changePassword && (newPassword.isBlank()
+                || request.currentPassword() == null
+                || !passwordEncoder.matches(request.currentPassword(), account.getPassword()))) {
+            throw new IllegalArgumentException(
+                    "Enter your current password to change your password.");
+        }
+
+        account.setFirstName(firstName);
+        account.setEmail(email);
+        if (changePassword) {
+            account.setPassword(passwordEncoder.encode(newPassword));
+        }
+        return accountRepository.save(account);
     }
 
     /**

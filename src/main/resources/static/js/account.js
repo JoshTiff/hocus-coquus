@@ -1,3 +1,57 @@
+            const accountInfoForm = document.getElementById('account-info-form');
+            const accountInfoStatus = document.getElementById('account-info-status');
+            const accountInfoSubmitButton = accountInfoForm.querySelector('button[type="submit"]');
+
+            const showAccountInfoStatus = (message, isError) => {
+                accountInfoStatus.textContent = message;
+                accountInfoStatus.classList.toggle('is-error', isError);
+            };
+
+            accountInfoForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                accountInfoSubmitButton.disabled = true;
+                showAccountInfoStatus('', false);
+
+                const formData = new FormData(accountInfoForm);
+                const newPassword = formData.get('newPassword');
+                try {
+                    const response = await fetch(accountInfoForm.dataset.updateUrl, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            firstName: formData.get('firstName'),
+                            email: formData.get('email'),
+                            currentPassword: newPassword ? formData.get('currentPassword') : null,
+                            newPassword: newPassword || null
+                        })
+                    });
+                    if (!response.ok) {
+                        const body = await response.text();
+                        let message = body.trim();
+                        if (response.headers.get('content-type')?.includes('json')) {
+                            try {
+                                const problem = JSON.parse(body);
+                                message = problem.detail || problem.message || message;
+                            } catch {
+                                message = '';
+                            }
+                        }
+                        throw new Error(message || 'Could not save your account information.');
+                    }
+
+                    document.getElementById('current-password').value = '';
+                    document.getElementById('new-password').value = '';
+                    showAccountInfoStatus('Account information updated.', false);
+                } catch (error) {
+                    showAccountInfoStatus(
+                        error.message || 'Could not save your account information.',
+                        true
+                    );
+                } finally {
+                    accountInfoSubmitButton.disabled = false;
+                }
+            });
+
             const restrictionForm = document.getElementById('dietary-restriction-form');
             const restrictionList = document.getElementById('dietary-restriction-list');
             const restrictionEmpty = document.getElementById('dietary-restriction-empty');
