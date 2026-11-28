@@ -71,18 +71,16 @@
                            list="pantry-ingredient-suggestions"
                            placeholder="Start typing to add ingredients"
                            autocomplete="off"
-                           required
-                           th:disabled="${!isAuthenticated}" />
+                           required />
                     <datalist id="pantry-ingredient-suggestions">
                         <option th:each="ingredient : ${availableIngredients}"
                                 th:value="${ingredient.ingredientName}"
                                 th:data-ingredient-id="${ingredient.ingredientId}"></option>
                     </datalist>
-                    <button class="btn" type="submit"
-                            sec:authorize="isAuthenticated()">Add ingredient</button>
+                    <button class="btn" type="submit">Add ingredient</button>
                 </div>
                 <p class="pantry-login-message" sec:authorize="!isAuthenticated()">
-                    <a th:href="@{/login}">Log in</a> to add ingredients to your pantry.
+                    Your guest pantry is temporary and will clear when you exit the application or log in.
                 </p>
                 <p id="pantry-status" class="pantry-status" role="status" aria-live="polite"></p>
             </form>
@@ -100,7 +98,7 @@
                     </li>
                     <li class="pantry-empty"
                         th:if="${#lists.isEmpty(pantryIngredients)}"
-                        th:text="${isAuthenticated ? 'Your pantry is empty.' : 'Log in to manage your pantry.'}">
+                        th:text="${isAuthenticated ? 'Your pantry is empty.' : 'Your temporary pantry is empty.'}">
                         Your pantry is empty.
                     </li>
                 </ul>
