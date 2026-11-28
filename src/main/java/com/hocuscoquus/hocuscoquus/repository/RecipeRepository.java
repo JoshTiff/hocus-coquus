@@ -50,6 +50,26 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Reaction findByRecipe_RecipeIdAndAccount_AccountId(
             @Param("recipeId") long recipeId, @Param("accountId") long accountId);
 
+    @Query(value = """
+            SELECT DISTINCT r
+            FROM Recipe r
+            JOIN r.reactions reaction
+            WHERE reaction.account.accountId = :accountId
+              AND reaction.reactionType = :positiveType
+            ORDER BY r.recipeName ASC
+            """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT r)
+                    FROM Recipe r
+                    JOIN r.reactions reaction
+                    WHERE reaction.account.accountId = :accountId
+                      AND reaction.reactionType = :positiveType
+                    """)
+    Page<Recipe> findLikedRecipesByAccount(
+            @Param("accountId") long accountId,
+            @Param("positiveType") ReactionType positiveType,
+            Pageable pageable);
+
     @Query("""
     		SELECT r
 	        FROM Recipe r

@@ -28,6 +28,7 @@ import java.util.Set;
 @Controller
 public class PageController {
 	private static final int BROWSE_PAGE_SIZE = 9;
+	private static final int LIKED_PAGE_SIZE = 6;
 
 	private final RecipeService recipeService;
 	private final RecipeSearchService recipeSearchService;
@@ -76,7 +77,24 @@ public class PageController {
 	}
 
 	@GetMapping("/account/liked")
-	public String likedRecipes() {
+	public String likedRecipes(
+			@RequestParam(defaultValue = "0") int page,
+			@AuthenticationPrincipal AccountDetails account,
+			Model model) {
+		if (page < 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must not be negative");
+		}
+
+		PageRequest pageRequest = PageRequest.of(page, LIKED_PAGE_SIZE);
+		Page<Recipe> recipes = recipeService.listLikedRecipes(
+				account.getAccountId(), pageRequest);
+		if (recipes.getTotalPages() > 0 && page >= recipes.getTotalPages()) {
+			recipes = recipeService.listLikedRecipes(
+					account.getAccountId(),
+					PageRequest.of(recipes.getTotalPages() - 1, LIKED_PAGE_SIZE));
+		}
+
+		model.addAttribute("recipes", recipes);
 		return "account-liked";
 	}
 

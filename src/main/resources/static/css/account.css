@@ -196,6 +196,41 @@
         "opsz" 24;
 }
 
+.liked-recipe-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.liked-recipe-card .browse-card-link {
+    flex: 1;
+}
+
+.liked-recipe-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: calc(100% - 1.5rem);
+    margin: 0 0.75rem 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--white);
+    border-radius: var(--border-radius);
+    color: var(--white);
+    background: rgba(8, 0, 46, 0.35);
+    font: inherit;
+    cursor: pointer;
+}
+
+.liked-recipe-remove:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.liked-recipe-remove:focus-visible {
+    outline: 2px solid var(--light-primary);
+    outline-offset: 3px;
+}
+
 /* ---------- Tagged Recipes ---------- */
 .tag-grid {
     list-style: none;
