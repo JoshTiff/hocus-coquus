@@ -9,7 +9,7 @@ import com.hocuscoquus.hocuscoquus.controller.GoogleCalendarController;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
-import com.hocuscoquus.hocuscoquus.integration.calendar.GoogleCalendarIntegration;
+import com.hocuscoquus.hocuscoquus.integration.calendar.GoogleCalendarImplementation;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -38,10 +38,9 @@ class GoogleCalendarCreationTest {
         when(entities.find(Calendar.class, 2L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(calendar);
         ReflectionTestUtils.setField(service, "entityManager", entities);
 
-        var integration = new GoogleCalendarIntegration("client", "secret", "http://localhost:8080/api/calendar/google/callback");
         var builder = RestClient.builder();
         var google = MockRestServiceServer.bindTo(builder).build();
-        ReflectionTestUtils.setField(integration, "client", builder.build());
+        var integration = new GoogleCalendarImplementation("client", "secret", "http://localhost:8080/api/calendar/google/callback", builder.build());
         google.expect(requestTo("https://oauth2.googleapis.com/token"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().formDataContains(java.util.Map.of("code", "test-code", "grant_type", "authorization_code")))

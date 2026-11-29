@@ -52,6 +52,10 @@
                               th:action="@{/api/calendar/{id}/google/connect(id=${currentCalendar.calendarId})}">
                             <button class="btn" type="submit">Create Google Calendar</button>
                         </form>
+                        <form th:if="${currentCalendar.googleCalendarId != null}" method="post"
+                              th:action="@{/api/calendar/{id}/google/sync(id=${currentCalendar.calendarId})}">
+                            <button class="btn" type="submit">Sync to Google Calendar</button>
+                        </form>
                         <a th:if="${currentCalendar.googleCalendarId != null}" class="btn"
                            th:href="@{https://calendar.google.com/calendar/embed(src=${currentCalendar.googleCalendarId})}"
                            target="_blank" rel="noopener noreferrer">Open Google Calendar</a>
