@@ -138,10 +138,11 @@ public class ViewRecipeTest {
     }
 
     @Test
-    void guestHomePageShowsNoPantryPlaceholdersAndPromptsLogin() throws Exception {
+    void guestHomePageShowsTemporaryPantryMessageAndNoSavedPlaceholders() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Log in</a> to add ingredients to your pantry.")))
+                .andExpect(content().string(containsString(
+                        "Your guest pantry is temporary and will clear when you exit the application or log in.")))
                 .andExpect(content().string(not(containsString("<li data-ingredient-id="))));
     }
 
