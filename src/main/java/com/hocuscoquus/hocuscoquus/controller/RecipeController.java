@@ -40,10 +40,13 @@ public class RecipeController {
     }
 
     @GetMapping("/api/recipe/view-recipe/{recipeId}")
-    public ResponseEntity<?> viewRecipe(@PathVariable long recipeId,
+    public ResponseEntity<?> viewRecipe(
+            @PathVariable long recipeId,
+            @RequestParam(defaultValue = "1.0") double scalar,
             @AuthenticationPrincipal AccountDetails account) {
         return recipeHandler.getRecipeByID(recipeId,
-                account == null ? null : account.getAccountId());
+                account == null ? null : account.getAccountId(),
+                scalar);
     }
 
     public ResponseEntity<?> viewRecipe(long recipeId) {
@@ -98,6 +101,15 @@ public class RecipeController {
             @Valid @RequestBody RecipeEditRequest request,
             @AuthenticationPrincipal AccountDetails account) {
         recipeService.updateRecipe(recipeId, account.getAccountId(), request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/api/recipe/{recipeId}")
+    public ResponseEntity<Void> deleteRecipe(
+            @PathVariable long recipeId,
+            @AuthenticationPrincipal AccountDetails account) {
+
+        recipeService.deleteRecipe(recipeId, account.getAccountId());
         return ResponseEntity.noContent().build();
     }
 
