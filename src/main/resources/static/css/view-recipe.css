@@ -250,6 +250,46 @@
     line-height: 1.1;
 }
 
+#recipe-scale-form {
+    display: grid;
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+}
+
+#recipe-scale-form label {
+    color: var(--white);
+    font-size: 1rem;
+}
+
+#recipe-scale-scalar {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--white);
+    border-radius: var(--border-radius);
+    color: var(--white);
+    background: rgba(8, 0, 46, 0.3);
+    font: inherit;
+}
+
+#recipe-scale-form .btn {
+    justify-self: start;
+    padding: 0.8rem 1.5rem;
+    cursor: pointer;
+}
+
+#recipe-scale-scalar:focus-visible,
+#recipe-scale-form .btn:focus-visible {
+    outline: 2px solid var(--light-primary);
+    outline-offset: 3px;
+}
+
+#recipe-scale-form .btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 .ingredient-list,
 .recipe-note-list {
     display: grid;
@@ -331,6 +371,10 @@
         padding: 1.1rem;
     }
 
+    #recipe-scale-form .btn {
+        justify-self: stretch;
+    }   
+
     .recipe-share-controls {
         flex-direction: column;
     }
@@ -366,4 +410,67 @@
     align-items: center;
     justify-content: center;
     padding: 1rem 2rem 3rem;
+}
+
+#recipe-calendar-form:not([hidden]),
+#inline-create-calendar-form:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+#recipe-calendar-controls [hidden] {
+    display: none;
+}
+
+#recipe-calendar-controls label {
+    color: var(--white);
+    font-size: 1rem;
+}
+
+#recipe-calendar-form select,
+#recipe-calendar-form input,
+#inline-create-calendar-form input,
+#inline-create-calendar-form textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--white);
+    border-radius: var(--border-radius);
+    color: var(--white);
+    background: rgba(8, 0, 46, 0.3);
+    font: inherit;
+    color-scheme: dark;
+}
+
+#recipe-calendar-form select option {
+    color: var(--white);
+    background: #1f1650;
+}
+
+#inline-create-calendar-form textarea {
+    resize: vertical;
+}
+
+#recipe-calendar-controls .btn {
+    padding: 0.8rem 1.5rem;
+    cursor: pointer;
+}
+
+#recipe-calendar-controls .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+#recipe-calendar-controls :focus-visible {
+    outline: 2px solid var(--light-primary);
+    outline-offset: 3px;
+}
+
+#recipe-calendar-status:not(:empty),
+#recipe-calendar-error:not([hidden]) {
+    margin-top: 0.75rem;
+    font-size: 0.95rem;
 }
