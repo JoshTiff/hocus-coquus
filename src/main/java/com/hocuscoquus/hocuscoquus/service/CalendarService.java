@@ -14,6 +14,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 
 import com.hocuscoquus.hocuscoquus.entity.Account;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegration;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
 import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
@@ -318,17 +319,13 @@ public class CalendarService {
     }
 
 
-    /**
-     * Synchronizes the calendar with the specified Google account.
-     *
-     * @param email the email address of the Google account to synchronize with
-     * @return true when sync with Google Account is successful, false otherwise
-     */
-    public boolean syncGoogleAccount(long calendarId, String email) {
-
-        // TODO: add implementation for this method
-
-        return false;
+    @Transactional
+    public void linkGoogleCalendar(long accountId, long calendarId, String code,
+            CalendarIntegration integration) {
+        Calendar calendar = requireOwnedCalendarForUpdate(accountId, calendarId);
+        if (calendar.getGoogleCalendarId() == null) {
+            calendar.setGoogleCalendarId(integration.createCalendar(code, calendar.getCalendarName()));
+        }
     }
 
     private void removeCalendarEntry(CalendarEntry entry) {
