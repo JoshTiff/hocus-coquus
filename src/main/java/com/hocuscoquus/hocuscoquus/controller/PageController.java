@@ -22,8 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.HashSet;
-import java.util.Set;
 
 @Controller
 public class PageController {
@@ -148,24 +146,12 @@ public class PageController {
 				searchMessageLink = "ACCOUNT";
 				searchMessageLinkText = "Add dietary restrictions";
 			} else {
-				Set<Long> selectedIds = dietaryRestrictionIds == null
-						? Set.of()
-						: new HashSet<>(dietaryRestrictionIds);
-				boolean includesUnownedRestriction = selectedIds.stream()
-						.anyMatch(id -> id == null || dietaryRestrictions.stream()
-								.noneMatch(restriction -> restriction.getDietaryRestrictionId() == id));
-				if (includesUnownedRestriction) {
-					searchMessage = "Choose dietary restrictions saved to your account.";
-				} else {
-					List<DietaryRestriction> appliedRestrictions = selectedIds.isEmpty()
-							? dietaryRestrictions
-							: dietaryRestrictions.stream()
-									.filter(restriction -> selectedIds.contains(
-											restriction.getDietaryRestrictionId()))
-									.toList();
+				try {
 					recipes = recipeSearchService.searchRecipesByDietaryRestrictions(
-							appliedRestrictions, pageRequest);
+							dietaryRestrictions, dietaryRestrictionIds, pageRequest);
 					dietarySearchActive = true;
+				} catch (IllegalArgumentException ex) {
+					searchMessage = "Choose dietary restrictions saved to your account.";
 				}
 			}
 		} else {
@@ -173,15 +159,8 @@ public class PageController {
 		}
 
 		if (recipes.getTotalPages() > 0 && page >= recipes.getTotalPages()) {
-			List<DietaryRestriction> appliedRestrictions = dietaryRestrictionIds == null
-					|| dietaryRestrictionIds.isEmpty()
-							? dietaryRestrictions
-							: dietaryRestrictions.stream()
-									.filter(restriction -> dietaryRestrictionIds.contains(
-											restriction.getDietaryRestrictionId()))
-									.toList();
 			recipes = recipeSearchService.searchRecipesByDietaryRestrictions(
-					appliedRestrictions,
+					dietaryRestrictions, dietaryRestrictionIds,
 					PageRequest.of(recipes.getTotalPages() - 1, BROWSE_PAGE_SIZE));
 		}
 

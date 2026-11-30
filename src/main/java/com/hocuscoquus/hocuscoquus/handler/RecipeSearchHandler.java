@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -86,24 +88,16 @@ public class RecipeSearchHandler {
 	}
 
 	/**
-	 * Searches with every dietary restriction saved to the authenticated account.
+	 * Searches with selected account restrictions, or all saved restrictions when none
+	 * are selected.
 	 *
-	 * @return matching recipes or an error response when the account is unavailable or
-	 *         has no restrictions
-	 */
-	public ResponseEntity<?> processSearchByDietaryRestrictionsRequest() {
-		return processSearchByDietaryRestrictionsRequest(null);
-	}
-
-	/**
-	 * Searches with one selected restriction, or all account restrictions when the ID is null.
-	 *
-	 * @param dietaryRestrictionId optional restriction ID; it must belong to the account
-	 * @return matching recipes, or an error response for unauthenticated users, missing
-	 *         restrictions, or an unowned restriction ID
+	 * @param dietaryRestrictionIds optional restriction IDs; each must belong to the account
+	 * @param pageable requested page and sort
+	 * @return a page of matching recipes, or an error response for unauthenticated users,
+	 *         missing restrictions, or an unowned restriction ID
 	 */
 	public ResponseEntity<?> processSearchByDietaryRestrictionsRequest(
-			Long dietaryRestrictionId) {
+			List<Long> dietaryRestrictionIds, Pageable pageable) {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		if (auth == null || !auth.isAuthenticated()
 				|| !(auth.getPrincipal() instanceof AccountDetails accountDetails)) {
@@ -117,31 +111,13 @@ public class RecipeSearchHandler {
 					.body("At least one dietary restriction must be saved to your account");
 		}
 
-		List<DietaryRestriction> dietaryRestrictions = accountRestrictions;
-		if (dietaryRestrictionId != null) {
-			// Only resolve IDs from this account's list to prevent cross-account searches.
-			dietaryRestrictions = accountRestrictions.stream()
-					.filter(restriction -> restriction.getDietaryRestrictionId()
-							== dietaryRestrictionId)
-					.findFirst()
-					.map(List::of)
-					.orElse(null);
-			if (dietaryRestrictions == null) {
-				return ResponseEntity.status(HttpStatus.NOT_FOUND)
-						.body("Dietary restriction not found");
-			}
+		try {
+			Page<Recipe> recipes = recipeSearchService.searchRecipesByDietaryRestrictions(
+					accountRestrictions, dietaryRestrictionIds, pageable);
+			return ResponseEntity.ok(recipes.map(RecipeRecord::getRecord));
+		} catch (IllegalArgumentException ex) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND)
+					.body("Dietary restriction not found");
 		}
-
-		List<Recipe> recipes =
-				recipeSearchService.searchRecipesByDietaryRestrictions(dietaryRestrictions);
-		if (recipes.isEmpty()) {
-			return ResponseEntity.ok("No recipes found that meet your dietary restrictions");
-		}
-
-		List<RecipeRecord> response = new ArrayList<>();
-		for (Recipe recipe : recipes) {
-			response.add(RecipeRecord.getRecord(recipe));
-		}
-		return ResponseEntity.ok(response);
 	}
 }

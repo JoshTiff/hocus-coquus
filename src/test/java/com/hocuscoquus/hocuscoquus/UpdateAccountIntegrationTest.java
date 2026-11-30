@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
-import com.hocuscoquus.hocuscoquus.model.AccountProfileUpdateRequest;
 import com.hocuscoquus.hocuscoquus.model.AccountUpdateRequest;
 import com.hocuscoquus.hocuscoquus.repository.AccountRepository;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
@@ -76,39 +75,32 @@ class UpdateAccountIntegrationTest {
     }
 
     @Test
-    void updateAccountProfile_updatesNameEmailAndPassword() {
+    void updateAccount_updatesFirstNameAndPasswordWithoutChangingEmail() {
         Account account = createAccount();
         long accountId = account.getAccountId();
-        String updatedEmail = "updated-" + UUID.randomUUID() + "@example.com";
+        String originalEmail = account.getEmail();
 
-        Account updated = accountService.updateAccountProfile(
+        AccountUpdateRequest request = new AccountUpdateRequest(
+                "oldPassword", "newPassword", null, null, "Updated Name");
+        assertTrue(accountService.updateAccount(
                 accountId,
-                new AccountProfileUpdateRequest(
-                        "Updated Name", updatedEmail, "oldPassword", "newPassword"));
-
-        assertEquals("Updated Name", updated.getFirstName());
-        assertEquals(updatedEmail, updated.getEmail());
-        assertTrue(passwordEncoder.matches("newPassword", updated.getPassword()));
+                request));
 
         flushAndClear();
 
         Account persisted = accountRepository.findById(accountId);
         assertEquals("Updated Name", persisted.getFirstName());
-        assertEquals(updatedEmail, persisted.getEmail());
+        assertEquals(originalEmail, persisted.getEmail());
         assertTrue(passwordEncoder.matches("newPassword", persisted.getPassword()));
     }
 
     @Test
-    void updateAccountProfile_duplicateEmailDoesNotChangeAccount() {
+    void updateAccount_invalidFirstNameDoesNotChangeAccount() {
         Account account = createAccount();
-        Account otherAccount = createAccount();
         long accountId = account.getAccountId();
 
-        assertThrows(IllegalArgumentException.class, () ->
-                accountService.updateAccountProfile(
-                        accountId,
-                        new AccountProfileUpdateRequest(
-                                "Changed Name", otherAccount.getEmail(), null, null)));
+        assertFalse(accountService.updateAccount(accountId,
+                new AccountUpdateRequest(null, null, null, null, "   ")));
 
         flushAndClear();
 
@@ -118,22 +110,19 @@ class UpdateAccountIntegrationTest {
     }
 
     @Test
-    void updateAccountProfile_wrongCurrentPasswordDoesNotChangeAccount() {
+    void updateAccount_wrongCurrentPasswordDoesNotChangeNameOrPassword() {
         Account account = createAccount();
         long accountId = account.getAccountId();
-        String originalEmail = account.getEmail();
+        String originalName = account.getFirstName();
 
-        assertThrows(IllegalArgumentException.class, () ->
-                accountService.updateAccountProfile(
-                        accountId,
-                        new AccountProfileUpdateRequest(
-                                "Changed Name", "changed@example.com", "wrongPassword", "newPassword")));
+        assertFalse(accountService.updateAccount(accountId,
+                new AccountUpdateRequest(
+                        "wrongPassword", "newPassword", null, null, "Changed Name")));
 
         flushAndClear();
 
         Account persisted = accountRepository.findById(accountId);
-        assertEquals("Test", persisted.getFirstName());
-        assertEquals(originalEmail, persisted.getEmail());
+        assertEquals(originalName, persisted.getFirstName());
         assertTrue(passwordEncoder.matches("oldPassword", persisted.getPassword()));
     }
 

@@ -30,7 +30,6 @@ import com.hocuscoquus.hocuscoquus.controller.AccountController;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.handler.AccountHandler;
-import com.hocuscoquus.hocuscoquus.model.AccountProfileUpdateRequest;
 import com.hocuscoquus.hocuscoquus.model.AccountUpdateRequest;
 import com.hocuscoquus.hocuscoquus.service.AccountService;
 
@@ -90,30 +89,28 @@ class UpdateAccountControllerTest {
     }
 
     @Test
-    void updateAccountProfile_validRequest_returnsNoContent() throws Exception {
-        Account updatedAccount = new Account();
-        updatedAccount.setFirstName("Updated Name");
-        updatedAccount.setEmail("updated@example.com");
-        updatedAccount.setPassword("updatedHash");
-        when(accountService.updateAccountProfile(eq(1L), any(AccountProfileUpdateRequest.class)))
-                .thenReturn(updatedAccount);
+    void updateAccount_updatesFirstNameThroughExistingEndpoint() throws Exception {
+        when(accountService.updateAccount(eq(1L), any(AccountUpdateRequest.class)))
+                .thenReturn(true);
+        AccountDetails user = testUser();
 
-        mockMvc.perform(patch("/account/api/profile")
-                .with(user(testUser()))
+        mockMvc.perform(patch(UPDATE_URL)
+                .with(user(user))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                        "firstName": "Updated Name",
-                        "email": "updated@example.com",
-                        "currentPassword": null,
-                        "newPassword": null
+                        "firstName": "Updated Name"
                     }
                     """))
                 .andExpect(status().isNoContent());
 
-        verify(accountService).updateAccountProfile(
-                eq(1L), any(AccountProfileUpdateRequest.class));
+        ArgumentCaptor<AccountUpdateRequest> captor =
+                ArgumentCaptor.forClass(AccountUpdateRequest.class);
+        verify(accountService).updateAccount(eq(1L), captor.capture());
+        assertEquals("Updated Name", captor.getValue().firstName());
+        assertEquals("Updated Name", user.getFirstName());
+        assertEquals("test@example.com", user.getUsername());
     }
 
     @Test

@@ -18,9 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
-import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.handler.AccountHandler;
-import com.hocuscoquus.hocuscoquus.model.AccountProfileUpdateRequest;
 import com.hocuscoquus.hocuscoquus.model.AccountUpdateRequest;
 import com.hocuscoquus.hocuscoquus.service.AccountService;
 
@@ -80,29 +78,12 @@ public class AccountController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        return accountHandler.processAccountUpdateRequest(
+        ResponseEntity<Void> response = accountHandler.processAccountUpdateRequest(
                 details.getAccountId(), request);
-    }
-
-    @PatchMapping("/api/profile")
-    @ResponseBody
-    public ResponseEntity<?> updateAccountProfile(
-            @AuthenticationPrincipal AccountDetails details,
-            @Valid @RequestBody AccountProfileUpdateRequest request) {
-        if (details == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (response.getStatusCode().isSameCodeAs(HttpStatus.NO_CONTENT)
+                && request.firstName() != null) {
+            details.getAccount().setFirstName(request.firstName().trim());
         }
-
-        try {
-            Account updatedAccount = accountService.updateAccountProfile(
-                    details.getAccountId(), request);
-            Account sessionAccount = details.getAccount();
-            sessionAccount.setFirstName(updatedAccount.getFirstName());
-            sessionAccount.setEmail(updatedAccount.getEmail());
-            sessionAccount.setPassword(updatedAccount.getPassword());
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
-        }
+        return response;
     }
 }

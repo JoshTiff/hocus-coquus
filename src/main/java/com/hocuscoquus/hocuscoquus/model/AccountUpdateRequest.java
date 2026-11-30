@@ -15,6 +15,17 @@ public record AccountUpdateRequest(
 
     List<@NotNull @Positive Long> ingredientIds,
 
-    List<@NotBlank @Size(max = 255) String> dietaryRestrictionNames
+    List<@NotBlank @Size(max = 255) String> dietaryRestrictionNames,
 
-) {}
+    @Size(max = 255) String firstName
+
+) {
+    // Preserve the original four-argument constructor for existing callers.
+    public AccountUpdateRequest(
+            String currentPassword,
+            String newPassword,
+            List<@NotNull @Positive Long> ingredientIds,
+            List<@NotBlank @Size(max = 255) String> dietaryRestrictionNames) {
+        this(currentPassword, newPassword, ingredientIds, dietaryRestrictionNames, null);
+    }
+}

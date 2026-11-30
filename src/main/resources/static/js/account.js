@@ -20,7 +20,6 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             firstName: formData.get('firstName'),
-                            email: formData.get('email'),
                             currentPassword: newPassword ? formData.get('currentPassword') : null,
                             newPassword: newPassword || null
                         })
