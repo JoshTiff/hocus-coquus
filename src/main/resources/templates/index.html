@@ -30,13 +30,13 @@
                 <!-- Show the following buttons to only authenticated users. -->
                 <div sec:authorize="!isAuthenticated()">
                     <a href="/" class="link">Home</a>
-                    <a href="#" class="link">Browse Recipes</a>
+                    <a th:href="@{/browse-recipes}" class="link">Browse Recipes</a>
                     <a th:href="@{/login}" class="btn">Log In</a>
                     <a th:href="@{/signup}" class="btn">Sign Up</a>
                 </div>
                 <div sec:authorize="isAuthenticated()">
                     <a href="/" class="link">Home</a>
-                    <a href="#" class="link">Browse Recipes</a>
+                    <a th:href="@{/browse-recipes}" class="link">Browse Recipes</a>
                     <a th:href="@{/edit/recipe}" class="link">My Recipes</a>
                     <a th:href="@{/calendar}" class="link">Calendar</a>
                     <a th:href="@{/account}" class="link">Account</a>
@@ -57,47 +57,49 @@
             <img class="spiderweb" src="/images/spiderweb.png" />
             <img class="spiderweb-2" src="/images/spiderweb.png" />
 
-            <div class="search">
-                <input
-                    type="text"
-                    placeholder="Start typing to add ingredients"
-                />
-            </div>
+            <form id="pantry-form"
+                  class="search"
+                  th:data-authenticated="${isAuthenticated}"
+                  th:data-create-url="@{/api/ingredient/create}"
+                  th:data-update-url="@{/account/api/update}">
+                <label class="pantry-search-label" for="pantry-ingredient-input">
+                    Add an ingredient to your pantry
+                </label>
+                <div class="pantry-search-controls">
+                    <input id="pantry-ingredient-input"
+                           type="text"
+                           list="pantry-ingredient-suggestions"
+                           placeholder="Start typing to add ingredients"
+                           autocomplete="off"
+                           required />
+                    <datalist id="pantry-ingredient-suggestions">
+                        <option th:each="ingredient : ${availableIngredients}"
+                                th:value="${ingredient.ingredientName}"
+                                th:data-ingredient-id="${ingredient.ingredientId}"></option>
+                    </datalist>
+                    <button class="btn" type="submit">Add ingredient</button>
+                </div>
+                <p class="pantry-login-message" sec:authorize="!isAuthenticated()">
+                    Your guest pantry is temporary and will clear when you exit the application or log in.
+                </p>
+                <p id="pantry-status" class="pantry-status" role="status" aria-live="polite"></p>
+            </form>
 
             <section class="cauldron">
                 <h2>My Cauldron</h2>
-                <ul>
-                    <li>
-                        Parsley
-                        <button class="icon">
-                            <span class="material-symbols-outlined">
-                                delete
-                            </span>
+                <ul id="pantry-list">
+                    <li th:each="ingredient : ${pantryIngredients}"
+                        th:data-ingredient-id="${ingredient.ingredientId}">
+                        <span th:text="${ingredient.ingredientName}">Ingredient</span>
+                        <button class="icon pantry-remove" type="button"
+                                th:attr="aria-label=|Remove ${ingredient.ingredientName} from pantry|">
+                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                         </button>
                     </li>
-                    <li>
-                        Sage
-                        <button class="icon">
-                            <span class="material-symbols-outlined">
-                                delete
-                            </span>
-                        </button>
-                    </li>
-                    <li>
-                        Rosemary
-                        <button class="icon">
-                            <span class="material-symbols-outlined">
-                                delete
-                            </span>
-                        </button>
-                    </li>
-                    <li>
-                        Thyme
-                        <button class="icon">
-                            <span class="material-symbols-outlined">
-                                delete
-                            </span>
-                        </button>
+                    <li class="pantry-empty"
+                        th:if="${#lists.isEmpty(pantryIngredients)}"
+                        th:text="${isAuthenticated ? 'Your pantry is empty.' : 'Your temporary pantry is empty.'}">
+                        Your pantry is empty.
                     </li>
                 </ul>
             </section>
@@ -107,5 +109,6 @@
                 <input type="submit" class="btn brew" value="Random Recipe"/>
             </form>
         </main>
+        <script th:src="@{/js/index.js}"></script>
     </body>
 </html>

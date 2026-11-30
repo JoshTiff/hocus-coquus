@@ -78,7 +78,12 @@ public class AccountController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        return accountHandler.processAccountUpdateRequest(
+        ResponseEntity<Void> response = accountHandler.processAccountUpdateRequest(
                 details.getAccountId(), request);
+        if (response.getStatusCode().isSameCodeAs(HttpStatus.NO_CONTENT)
+                && request.firstName() != null) {
+            details.getAccount().setFirstName(request.firstName().trim());
+        }
+        return response;
     }
 }
