@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 import java.util.List;
 
@@ -86,6 +87,82 @@ class AccountDietaryRestrictionServiceTest {
         assertTrue(peanutButter.getDietaryRestriction().contains(created));
         verify(accountRepository).saveAndFlush(account);
         verify(ingredientRepository).saveAll(List.of(peanut, peanutButter));
+    }
+
+    @Test
+    void createDietaryRestriction_createsAndLinksNewIngredientNames() {
+        Account account = new Account();
+        account.setAccountId(17L);
+        DietaryRestriction restriction = new DietaryRestriction();
+        restriction.setDietaryRestrictionName("Nut-Free");
+        Ingredient createdIngredient = new Ingredient();
+        createdIngredient.setIngredientId(31L);
+
+        when(accountRepository.findById(17L)).thenReturn(account);
+        when(ingredientRepository.findAllById(List.of())).thenReturn(List.of());
+        when(ingredientRepository.findByIngredientName("cashew")).thenReturn(null);
+        when(ingredientRepository.save(any(Ingredient.class))).thenAnswer(invocation -> {
+            Ingredient ingredient = invocation.getArgument(0);
+            ingredient.setIngredientId(createdIngredient.getIngredientId());
+            return ingredient;
+        });
+        when(accountRepository.saveAndFlush(account)).thenAnswer(invocation -> {
+            restriction.setDietaryRestrictionId(24L);
+            return account;
+        });
+
+        DietaryRestriction created =
+                service.createDietaryRestriction(restriction, List.of(" Cashew "));
+
+        assertEquals(24L, created.getDietaryRestrictionId());
+        assertEquals(List.of(createdIngredient.getIngredientId()),
+                created.getIngredients().stream().map(Ingredient::getIngredientId).toList());
+        assertTrue(created.getIngredients().get(0).getDietaryRestriction().contains(created));
+    }
+
+    @Test
+    void updateDietaryRestriction_renamesAndReplacesIngredients() {
+        Account account = new Account();
+        account.setAccountId(17L);
+        DietaryRestriction restriction = new DietaryRestriction();
+        restriction.setDietaryRestrictionId(23L);
+        restriction.setDietaryRestrictionName("nut-free");
+        Ingredient oldIngredient = new Ingredient();
+        oldIngredient.setIngredientId(11L);
+        oldIngredient.getDietaryRestriction().add(restriction);
+        restriction.getIngredients().add(oldIngredient);
+        account.getDietaryRestrictions().add(restriction);
+
+        Ingredient selectedIngredient = new Ingredient();
+        selectedIngredient.setIngredientId(12L);
+        Ingredient newIngredient = new Ingredient();
+        newIngredient.setIngredientId(13L);
+        DietaryRestriction updates = new DietaryRestriction();
+        updates.setDietaryRestrictionName("Peanut-Free");
+        Ingredient selectedReference = new Ingredient();
+        selectedReference.setIngredientId(12L);
+        updates.setIngredients(List.of(selectedReference));
+
+        when(accountRepository.findById(17L)).thenReturn(account);
+        when(ingredientRepository.findAllById(List.of(12L)))
+                .thenReturn(List.of(selectedIngredient));
+        when(ingredientRepository.findByIngredientName("cashew")).thenReturn(null);
+        when(ingredientRepository.save(any(Ingredient.class))).thenAnswer(invocation -> {
+            Ingredient ingredient = invocation.getArgument(0);
+            ingredient.setIngredientId(newIngredient.getIngredientId());
+            return ingredient;
+        });
+
+        DietaryRestriction updated = service.updateDietaryRestriction(
+                23L, updates, List.of("Cashew"));
+
+        assertEquals("peanut-free", updated.getDietaryRestrictionName());
+        assertEquals(List.of(12L, 13L),
+                updated.getIngredients().stream().map(Ingredient::getIngredientId).toList());
+        assertFalse(oldIngredient.getDietaryRestriction().contains(updated));
+        assertTrue(selectedIngredient.getDietaryRestriction().contains(updated));
+        assertTrue(updated.getIngredients().get(1).getDietaryRestriction().contains(updated));
+        verify(accountRepository).save(account);
     }
 
     @Test
