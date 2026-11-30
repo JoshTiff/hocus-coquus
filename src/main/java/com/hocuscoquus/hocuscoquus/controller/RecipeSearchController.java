@@ -19,6 +19,11 @@ public class RecipeSearchController {
 	public RecipeSearchController(RecipeSearchHandler recipeSearchHandler) {
 		this.recipeSearchHandler = recipeSearchHandler;
 	}
+
+	@GetMapping("/search-by-name")
+	public ResponseEntity<?> searchByName(@RequestParam("name") String name) {
+		return recipeSearchHandler.processSearchByNameRequest(name);
+	}
 	
 	/**
 	 * Used to search recipes by ingredients

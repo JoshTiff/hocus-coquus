@@ -151,5 +151,12 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         FROM Recipe
         NATURAL JOIN matches""")
     List<Recipe> findBySimilarIngredients(@Param("similarToRecipeId") long similarToRecipeId);
-	
+
+    @Query("""
+            SELECT r
+            FROM Recipe r
+            WHERE UPPER(r.recipeName) LIKE UPPER(CONCAT('%', :name, '%'))
+              AND r.account IS NOT NULL
+            """)
+    List<Recipe> findByRecipeName(@Param("name") String name);
 }

@@ -22,6 +22,10 @@ public class RecipeSearchService {
 	public RecipeSearchService(RecipeRepository recipeRepository) {
 		this.recipeRepository = recipeRepository;
 	}
+
+	public List<Recipe> searchRecipesByName(String name) {
+		return recipeRepository.findByRecipeName(name);
+	}
 	
 	
 	/**

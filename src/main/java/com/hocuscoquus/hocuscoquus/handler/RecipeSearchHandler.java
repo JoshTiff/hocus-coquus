@@ -35,6 +35,15 @@ public class RecipeSearchHandler {
 		this.ingredientService = ingredientService;
 		this.accountService = accountService;
 	}
+
+	public ResponseEntity<?> processSearchByNameRequest(String name) {
+		if (name.isBlank()) {
+			return ResponseEntity.badRequest().body("A recipe name must be included");
+		}
+
+		List<RecipeRecord> response = recipeSearchService.searchRecipesByName(name.strip()).stream().map(RecipeRecord::getRecord).toList();
+		return ResponseEntity.ok(response);
+	}
 	
 	public ResponseEntity<?> processSearchByIngredientsRequest(List<String> request, boolean usePantry) {
 		try {
