@@ -12,7 +12,7 @@
         />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=delete,favorite"
+            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=delete,favorite,thumb_down,thumb_up"
         />
         <link rel="stylesheet" th:href="@{/css/styles.css}" />
         <link rel="stylesheet" th:href="@{/css/account.css}" />
@@ -41,7 +41,47 @@
                         <p class="recipe-description"
                            th:if="${recipe.recipeDescription != null and !#strings.isEmpty(recipe.recipeDescription)}"
                            th:text="${recipe.recipeDescription}">Recipe description</p>
+                        <a class="btn recipe-edit-button"
+                           th:if="${isRecipeOwner}"
+                           th:href="@{/edit/recipe(id=${recipe.recipeId})}">Edit recipe</a>
                     </div>
+                </section>
+
+                <section class="recipe-reactions"
+                         aria-label="Rate this recipe"
+                         th:data-reaction-url="@{/{recipeId}/reactions(recipeId=${recipe.recipeId})}"
+                         th:data-current-reaction="${userReaction}">
+                    <div class="recipe-reaction-actions" sec:authorize="isAuthenticated()">
+                        <button class="recipe-reaction-button"
+                                type="button"
+                                data-reaction-type="POSITIVE"
+                                th:attr="aria-pressed=${userReaction == 'POSITIVE'}">
+                            <span class="material-symbols-outlined" aria-hidden="true">thumb_up</span>
+                            <span>Like</span>
+                            <span class="recipe-reaction-count"
+                                  th:text="${reactionCounts.get(T(com.hocuscoquus.hocuscoquus.model.ReactionType).POSITIVE)}">0</span>
+                        </button>
+                        <button class="recipe-reaction-button"
+                                type="button"
+                                data-reaction-type="NEGATIVE"
+                                th:attr="aria-pressed=${userReaction == 'NEGATIVE'}">
+                            <span class="material-symbols-outlined" aria-hidden="true">thumb_down</span>
+                            <span>Dislike</span>
+                            <span class="recipe-reaction-count"
+                                  th:text="${reactionCounts.get(T(com.hocuscoquus.hocuscoquus.model.ReactionType).NEGATIVE)}">0</span>
+                        </button>
+                    </div>
+                    <div class="recipe-reaction-actions" sec:authorize="!isAuthenticated()">
+                        <a class="recipe-reaction-login" th:href="@{/login}">Log in to like or dislike</a>
+                        <span>Likes</span>
+                        <span class="recipe-reaction-count"
+                              th:text="${reactionCounts.get(T(com.hocuscoquus.hocuscoquus.model.ReactionType).POSITIVE)}">0</span>
+                        <span aria-hidden="true">&middot;</span>
+                        <span>Dislikes</span>
+                        <span class="recipe-reaction-count"
+                              th:text="${reactionCounts.get(T(com.hocuscoquus.hocuscoquus.model.ReactionType).NEGATIVE)}">0</span>
+                    </div>
+                    <p class="recipe-reaction-error" role="alert" hidden></p>
                 </section>
 
                 <section class="recipe-tags" aria-label="Recipe tags">
@@ -236,8 +276,57 @@
             </article>
         </main>
         <script>
-            const scaleForm = document.getElementById('recipe-scale-form');
+            const reactionSection = document.querySelector('.recipe-reactions');
+            if (reactionSection) {
+                const reactionButtons = [...reactionSection.querySelectorAll('.recipe-reaction-button')];
+                const reactionError = reactionSection.querySelector('.recipe-reaction-error');
 
+                reactionButtons.forEach((button) => {
+                    button.addEventListener('click', async () => {
+                        if (reactionButtons.some((reactionButton) => reactionButton.disabled)) {
+                            return;
+                        }
+
+                        const selectedReaction = reactionSection.dataset.currentReaction;
+                        const isRemoving = selectedReaction === button.dataset.reactionType;
+                        reactionButtons.forEach((reactionButton) => {
+                            reactionButton.disabled = true;
+                        });
+                        reactionError.hidden = true;
+
+                        try {
+                            const response = await fetch(reactionSection.dataset.reactionUrl, {
+                                method: isRemoving ? 'DELETE' : 'POST',
+                                headers: isRemoving ? {} : { 'Content-Type': 'application/json' },
+                                body: isRemoving ? undefined : JSON.stringify({
+                                    reactionType: button.dataset.reactionType
+                                })
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('Could not update your rating. Please try again.');
+                            }
+
+                            const counts = await response.json();
+                            reactionSection.dataset.currentReaction = isRemoving ? '' : button.dataset.reactionType;
+                            reactionButtons.forEach((reactionButton) => {
+                                const type = reactionButton.dataset.reactionType;
+                                reactionButton.setAttribute('aria-pressed', String(!isRemoving && type === button.dataset.reactionType));
+                                reactionButton.querySelector('.recipe-reaction-count').textContent = counts[type];
+                            });
+                        } catch (error) {
+                            reactionError.textContent = error.message || 'Could not update your rating. Please try again.';
+                            reactionError.hidden = false;
+                        } finally {
+                            reactionButtons.forEach((reactionButton) => {
+                                reactionButton.disabled = false;
+                            });
+                        }
+                    });
+                });
+            }
+
+            const scaleForm = document.getElementById('recipe-scale-form');
             if (scaleForm) {
                 const scalarInput = document.getElementById('recipe-scale-scalar');
                 const scaleButton = scaleForm.querySelector('button[type="submit"]');
@@ -251,7 +340,6 @@
                     }
 
                     const scalar = Number(scalarInput.value);
-
                     scaleError.hidden = true;
 
                     if (!Number.isFinite(scalar) || scalar <= 0) {
@@ -267,13 +355,11 @@
                         url.searchParams.set('scalar', scalar);
 
                         const response = await fetch(url);
-
                         if (!response.ok) {
                             throw new Error('Could not scale ingredients.');
                         }
 
                         const recipe = await response.json();
-
                         if (ingredientList) {
                             ingredientList.replaceChildren();
 
@@ -296,13 +382,14 @@
                             }
                         }
                     } catch (error) {
-                        scaleError.textContent = error.message;
+                        scaleError.textContent = error.message || 'Could not scale ingredients.';
                         scaleError.hidden = false;
                     } finally {
                         scaleButton.disabled = false;
                     }
                 });
             }
+
             const shareForm = document.getElementById('recipe-email-share-form');
             if (shareForm) {
                 const shareEmail = document.getElementById('recipe-share-email');

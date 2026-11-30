@@ -10,63 +10,48 @@
             <main class="panel">
                 <h2 class="panel-title">Liked Recipes</h2>
 
-                <ul class="recipe-grid">
-                    <li class="recipe-card">
-                        <img th:src="@{/images/recipes/recipe-1.png}" alt="" />
-                        <span class="recipe-name">Name of Recipe One</span>
-                        <button class="icon">
-                            <span class="material-symbols-outlined filled"
-                                >favorite</span
-                            >
-                        </button>
-                    </li>
-                    <li class="recipe-card">
-                        <img th:src="@{/images/recipes/recipe-4.png}" alt="" />
-                        <span class="recipe-name">Name of Recipe Four</span>
-                        <button class="icon">
-                            <span class="material-symbols-outlined filled"
-                                >favorite</span
-                            >
-                        </button>
-                    </li>
-                    <li class="recipe-card">
-                        <img th:src="@{/images/recipes/recipe-2.png}" alt="" />
-                        <span class="recipe-name">Name of Recipe Two</span>
-                        <button class="icon">
-                            <span class="material-symbols-outlined filled"
-                                >favorite</span
-                            >
-                        </button>
-                    </li>
-                    <li class="recipe-card">
-                        <img th:src="@{/images/recipes/recipe-5.png}" alt="" />
-                        <span class="recipe-name">Name of Recipe Five</span>
-                        <button class="icon">
-                            <span class="material-symbols-outlined filled"
-                                >favorite</span
-                            >
-                        </button>
-                    </li>
-                    <li class="recipe-card">
-                        <img th:src="@{/images/recipes/recipe-3.png}" alt="" />
-                        <span class="recipe-name">Name of Recipe Three</span>
-                        <button class="icon">
-                            <span class="material-symbols-outlined filled"
-                                >favorite</span
-                            >
-                        </button>
-                    </li>
-                    <li class="recipe-card">
-                        <img th:src="@{/images/recipes/recipe-6.png}" alt="" />
-                        <span class="recipe-name">Name of Recipe Six</span>
-                        <button class="icon">
-                            <span class="material-symbols-outlined filled"
-                                >favorite</span
-                            >
+                <p class="browse-empty-state" th:if="${recipes.isEmpty()}">
+                    You have not liked any recipes yet.
+                </p>
+
+                <ul class="browse-grid liked-recipe-grid" th:unless="${recipes.isEmpty()}">
+                    <li class="browse-card liked-recipe-card" th:each="recipe : ${recipes.content}">
+                        <a class="browse-card-link" th:href="@{/recipe/{recipeId}(recipeId=${recipe.recipeId})}">
+                            <img class="browse-card-image"
+                                 th:if="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                                 th:src="${recipe.image}"
+                                 th:alt="${recipe.recipeName}" />
+                            <div class="browse-card-placeholder"
+                                 th:unless="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                                 aria-label="No image available">
+                                No image
+                            </div>
+                            <span class="browse-card-name" th:text="${recipe.recipeName}">Recipe name</span>
+                        </a>
+                        <button class="liked-recipe-remove"
+                                type="button"
+                                th:data-reaction-url="@{/{recipeId}/reactions(recipeId=${recipe.recipeId})}"
+                                th:attr="aria-label=|Remove ${recipe.recipeName} from liked recipes|">
+                            <span class="material-symbols-outlined filled" aria-hidden="true">favorite</span>
+                            <span>Unlike</span>
                         </button>
                     </li>
                 </ul>
+
+                <nav class="browse-pagination" th:if="${recipes.totalPages > 0}" aria-label="Liked recipe pages">
+                    <a class="browse-page-arrow btn"
+                       th:if="${recipes.hasPrevious()}"
+                       th:href="@{/account/liked(page=${recipes.number - 1})}"
+                       aria-label="Previous page">&larr;</a>
+                    <span class="browse-page-status"
+                          th:text="|Page ${recipes.number + 1} of ${recipes.totalPages}|">Page 1 of 1</span>
+                    <a class="browse-page-arrow btn"
+                       th:if="${recipes.hasNext()}"
+                       th:href="@{/account/liked(page=${recipes.number + 1})}"
+                       aria-label="Next page">&rarr;</a>
+                </nav>
             </main>
         </div>
+        <script th:src="@{/js/account-liked.js}"></script>
     </body>
 </html>

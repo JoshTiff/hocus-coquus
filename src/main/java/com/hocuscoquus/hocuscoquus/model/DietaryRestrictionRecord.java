@@ -11,11 +11,13 @@ import com.hocuscoquus.hocuscoquus.entity.Ingredient;
  * @param dietaryRestrictionId saved restriction ID
  * @param dietaryRestrictionName saved restriction name
  * @param ingredientIds IDs of ingredients excluded by the restriction
+ * @param ingredientNames names of ingredients excluded by the restriction
  */
 public record DietaryRestrictionRecord(
         long dietaryRestrictionId,
         String dietaryRestrictionName,
-        List<Long> ingredientIds) {
+        List<Long> ingredientIds,
+        List<String> ingredientNames) {
 
     /**
      * Converts a persisted restriction entity to its API response shape.
@@ -27,9 +29,13 @@ public record DietaryRestrictionRecord(
         List<Long> ingredientIds = restriction.getIngredients().stream()
                 .map(Ingredient::getIngredientId)
                 .toList();
+        List<String> ingredientNames = restriction.getIngredients().stream()
+                .map(Ingredient::getIngredientName)
+                .toList();
         return new DietaryRestrictionRecord(
                 restriction.getDietaryRestrictionId(),
                 restriction.getDietaryRestrictionName(),
-                ingredientIds);
+                ingredientIds,
+                ingredientNames);
     }
 }
