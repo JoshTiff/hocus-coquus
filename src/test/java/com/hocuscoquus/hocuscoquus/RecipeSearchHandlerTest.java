@@ -1,10 +1,12 @@
 package com.hocuscoquus.hocuscoquus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -17,15 +19,20 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.ResponseEntity;
 
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
+import com.hocuscoquus.hocuscoquus.entity.Ingredient;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.handler.RecipeSearchHandler;
+import com.hocuscoquus.hocuscoquus.model.RecipeRecord;
 import com.hocuscoquus.hocuscoquus.service.AccountService;
 import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeSearchService;
@@ -34,6 +41,8 @@ import com.hocuscoquus.hocuscoquus.service.RecipeSearchService;
 class RecipeSearchHandlerTest {
     private static final PageRequest FIRST_PAGE = PageRequest.of(0, 20);
 
+	private Account account; 
+		
     @Mock
     private RecipeSearchService recipeSearchService;
 
@@ -51,7 +60,7 @@ class RecipeSearchHandlerTest {
         handler = new RecipeSearchHandler(
                 recipeSearchService, ingredientService, accountService);
 
-        Account account = new Account();
+        account = new Account();
         account.setAccountId(17L);
         accountDetails = new AccountDetails(account);
         SecurityContextHolder.getContext().setAuthentication(
@@ -63,6 +72,119 @@ class RecipeSearchHandlerTest {
         SecurityContextHolder.clearContext();
     }
 
+    
+    //Search By Ingredient Tests
+    @Test
+    void processSearchByIngredientsRequest_withPantryDisabledAndNullRequestReturnsBadRequest() {
+    	ResponseEntity<?> response = 
+    			handler.processSearchByIngredientsRequest(null, false);
+    	
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        verifyNoInteractions(accountService);
+        verifyNoInteractions(ingredientService);
+        verifyNoInteractions(recipeSearchService);
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withPantryDisabledAndEmptyRequestReturnsBadRequest() {
+    	ResponseEntity<?> response = 
+    			handler.processSearchByIngredientsRequest(List.of(), false);
+    	
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        verifyNoInteractions(accountService);
+        verifyNoInteractions(ingredientService);
+        verifyNoInteractions(recipeSearchService);
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withPantryEnabledAndNoUserAndNullRequestReturnsBadRequest() {
+        authenticateAnonymously(); // replaces the logged-in user from setUp()
+
+        ResponseEntity<?> response = handler.processSearchByIngredientsRequest(null, true);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        verifyNoInteractions(accountService, ingredientService, recipeSearchService);
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withPantryEnabledAndAuthenticatedUserAndNullRequestUsesPantryIngredientsOnly() {
+    	String iName = "salt";
+        Ingredient pantryItem = ingredient(iName);
+        account.setIngredients(List.of(pantryItem));
+
+        when(accountService.getAccountByID(account.getAccountId())).thenReturn(account);
+        when(recipeSearchService.searchRecipesByIngredients(anyList())).thenReturn(List.of(recipe()));
+
+        ResponseEntity<?> response = handler.processSearchByIngredientsRequest(null, true);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verifyNoInteractions(ingredientService);
+        verify(recipeSearchService).searchRecipesByIngredients(List.of(pantryItem));
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withPantryEnabledAndAuthenticatedUserAndRequestUsesPantryAndRequestedIngredients() {
+    	String iName1 = "salt";
+    	String iName2 = "apple";
+   
+        Ingredient pantryItem = ingredient(iName1);
+        Ingredient requested = ingredient(iName2);
+        account.setIngredients(List.of(pantryItem));
+
+        when(accountService.getAccountByID(account.getAccountId())).thenReturn(account);
+        when(ingredientService.getIngredientByName(iName2)).thenReturn(requested);
+        when(recipeSearchService.searchRecipesByIngredients(anyList())).thenReturn(List.of(recipe()));
+
+        ResponseEntity<?> response = handler.processSearchByIngredientsRequest(List.of(iName2), true);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(recipeSearchService).searchRecipesByIngredients(List.of(pantryItem, requested));
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withValidIngredientsAndNoMatchingRecipesReturnsNoRecipes() {
+    	String iName = "apple";
+    	
+        when(ingredientService.getIngredientByName(iName)).thenReturn(ingredient(iName));
+        when(recipeSearchService.searchRecipesByIngredients(anyList())).thenReturn(List.of());
+
+        ResponseEntity<?> response = handler.processSearchByIngredientsRequest(List.of(iName), false);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("No recipes found with those ingredients", response.getBody());
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withValidIngredientsAndMatchingRecipesReturnsRecipeList() {
+    	String iName = "apple";
+        Recipe r1 = recipe();
+        RecipeRecord rr1 = RecipeRecord.getRecord(r1);
+
+        when(ingredientService.getIngredientByName(iName)).thenReturn(ingredient(iName));
+        when(recipeSearchService.searchRecipesByIngredients(anyList())).thenReturn(List.of(r1));
+
+        ResponseEntity<?> response = handler.processSearchByIngredientsRequest(List.of(iName), false);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(List.of(rr1), response.getBody());
+    }
+    
+    @Test
+    void processSearchByIngredientsRequest_withNonExistingIngredientReturnsNotFound() {
+    	String iName = "bad apple";
+        when(ingredientService.getIngredientByName(iName))
+                .thenThrow(new RuntimeException("Ingredient not found"));
+
+        ResponseEntity<?> response =
+                handler.processSearchByIngredientsRequest(List.of(iName), false);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("Ingredient not found", response.getBody());
+        verifyNoInteractions(accountService, recipeSearchService);
+    }
+    
+    
+    //Search By Dietary Restrictions Tests
     @Test
     void searchByDietaryRestrictions_withoutSavedRestrictionsReturnsBadRequest() {
         // An account must save at least one restriction before using this search.
@@ -162,5 +284,31 @@ class RecipeSearchHandlerTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
         verifyNoInteractions(accountService, recipeSearchService);
+    }
+    
+    
+    //helpers
+    void authenticateAnonymously() {
+        SecurityContext ctx = SecurityContextHolder.createEmptyContext();
+        ctx.setAuthentication(new AnonymousAuthenticationToken(
+                "key", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+        SecurityContextHolder.setContext(ctx);
+    }
+    
+    Ingredient ingredient(String name) {
+    	Ingredient i = new Ingredient();
+    	i.setIngredientName(name);
+    	return i;
+    }
+    
+    Recipe recipe() {
+        return Recipe.builder()
+                .setRecipeName("name")
+                .setRecipeDescription("desc")
+                .setInstructions("instructions")
+                .setImage("image")
+                .setRecipeIngredients(new ArrayList<>())
+                .setAccount(account)
+                .build();
     }
 }
