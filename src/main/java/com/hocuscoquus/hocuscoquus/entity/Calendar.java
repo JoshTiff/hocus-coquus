@@ -26,6 +26,17 @@ public class Calendar {
 	
 	@Column
     private String description;
+
+    @Column(name = "google_calendar_id")
+    private String googleCalendarId;
+
+    public String getGoogleCalendarId() {
+        return googleCalendarId;
+    }
+
+    public void setGoogleCalendarId(String googleCalendarId) {
+        this.googleCalendarId = googleCalendarId;
+    }
 	
 	@OneToMany(mappedBy="calendar")
     private List<CalendarEntry> entries = new ArrayList<>();
