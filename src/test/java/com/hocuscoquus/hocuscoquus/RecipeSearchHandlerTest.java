@@ -95,6 +95,23 @@ class RecipeSearchHandlerTest {
         verifyNoInteractions(ingredientService);
         verifyNoInteractions(recipeSearchService);
     }
+
+    @Test
+    void processSearchByIngredientsRequest_withPantryEnabledAndAnonymousUserAndRequestedIngredientSearchesNormally() {
+        authenticateAnonymously();
+        Ingredient requested = ingredient("apple");
+
+        when(ingredientService.getIngredientByName("apple")).thenReturn(requested);
+        when(recipeSearchService.searchRecipesByIngredients(List.of(requested)))
+                .thenReturn(List.of(recipe()));
+
+        ResponseEntity<?> response =
+                handler.processSearchByIngredientsRequest(List.of("apple"), true);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verifyNoInteractions(accountService);
+        verify(recipeSearchService).searchRecipesByIngredients(List.of(requested));
+    }
     
     @Test
     void processSearchByIngredientsRequest_withPantryEnabledAndNoUserAndNullRequestReturnsBadRequest() {
