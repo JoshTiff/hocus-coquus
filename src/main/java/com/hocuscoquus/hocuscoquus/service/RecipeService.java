@@ -7,22 +7,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
-import com.hocuscoquus.hocuscoquus.entity.*;
-import com.hocuscoquus.hocuscoquus.entity.Account;
-import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
-import com.hocuscoquus.hocuscoquus.entity.Reaction;
-import com.hocuscoquus.hocuscoquus.entity.RecipeNote;
-import com.hocuscoquus.hocuscoquus.entity.RecipeTag;
-import com.hocuscoquus.hocuscoquus.model.*;
-import com.hocuscoquus.hocuscoquus.model.RecipeEditRequest.IngredientRow;
-import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeTagRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.validation.constraints.NotNull;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,13 +19,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
+import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
 import com.hocuscoquus.hocuscoquus.entity.Reaction;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.entity.RecipeIngredient;
 import com.hocuscoquus.hocuscoquus.entity.RecipeNote;
 import com.hocuscoquus.hocuscoquus.entity.RecipeTag;
-import com.hocuscoquus.hocuscoquus.model.IngredientModel;
 import com.hocuscoquus.hocuscoquus.model.ReactionType;
 import com.hocuscoquus.hocuscoquus.model.RecipeCreateRequest;
 import com.hocuscoquus.hocuscoquus.model.RecipeEditRequest;
@@ -56,6 +40,10 @@ import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeTagRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.validation.constraints.NotNull;
 
 @Service
 public class RecipeService {
@@ -119,13 +107,6 @@ public class RecipeService {
     	return recipeRepository.save(r);
     }
 
-
-    public List<Recipe> searchRecipes() {
-        // TODO: add implementation for this method
-
-        List<Recipe> recipes = new ArrayList<>();
-        return recipes;
-    }
 
     public List<Recipe> listOwnedRecipes(long accountId) {
         return recipeRepository.findByAccount_AccountIdOrderByRecipeNameAsc(accountId);
@@ -250,16 +231,6 @@ public class RecipeService {
         } else {
             throw new RuntimeException("Unable to retrieve random recipe.");
         }
-    }
-
-    public Recipe likeRecipe(long recipeId, long accountId) {
-        // TODO: add implementation for this method
-        return null;
-    }
-
-    public Recipe dislikeRecipe(long recipeId, long accountId) {
-        // TODO: add implementation for this method
-        return null;
     }
 
     /**
@@ -393,25 +364,6 @@ public class RecipeService {
 
     private Account currentAccount() {
         return ((AccountDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getAccount();
-    }
-
-    public List<Recipe> searchRecipesByIngredients(List<IngredientModel> ingredients) {
-        // TODO: add implementation for this method
-
-        //return recipeRepository.findByIngredients(List.copyOf(ingredients));
-    	return null;
-    }
-
-    public void downloadRecipe() {
-        // TODO: add implementation for this method
-    }
-
-    public void printRecipe() {
-        // TODO: add implementation for this method
-    }
-
-    public void shareRecipeBySMS() {
-        // TODO: add implementation for this method
     }
 
     /**

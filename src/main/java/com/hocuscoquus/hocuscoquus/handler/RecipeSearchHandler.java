@@ -53,7 +53,11 @@ public class RecipeSearchHandler {
 			
 			//if there is a logged in user, add their ingredients to the list/query
 			Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-			if (usePantry && !(auth instanceof AnonymousAuthenticationToken)) {
+			if (usePantry
+					&& auth != null
+					&& auth.isAuthenticated()
+					&& !(auth instanceof AnonymousAuthenticationToken)
+					&& auth.getPrincipal() instanceof AccountDetails) {
 				Account act = ((AccountDetails) auth.getPrincipal()).getAccount();
 				//have to load account fresh from repository because ingredients is lazy-load
 				Account freshAccount = accountService.getAccountByID(act.getAccountId()); 
