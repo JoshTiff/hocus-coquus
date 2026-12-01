@@ -11,7 +11,7 @@ import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
     
-	Account findById(long accountId);
+    Account findById(long accountId);
     
     Account findByEmail(String email);
 

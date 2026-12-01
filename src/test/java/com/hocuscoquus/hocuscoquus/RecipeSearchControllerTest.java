@@ -33,6 +33,20 @@ class RecipeSearchControllerTest {
     private RecipeSearchHandler recipeSearchHandler;
 
     @Test
+    void searchByIngredients_allowsUnauthenticatedRequests() throws Exception {
+        doReturn(ResponseEntity.ok().build())
+                .when(recipeSearchHandler)
+                .processSearchByIngredientsRequest(List.of("tomato"), true);
+
+        mockMvc.perform(get("/api/recipe/search-by-ingredients")
+                .param("ingredients", "tomato"))
+                .andExpect(status().isOk());
+
+        verify(recipeSearchHandler)
+                .processSearchByIngredientsRequest(List.of("tomato"), true);
+    }
+
+    @Test
     void searchByDietaryRestrictions_acceptsMultipleSelectionsAndPagination() throws Exception {
         PageRequest pageable = PageRequest.of(2, 5);
         doReturn(ResponseEntity.ok().build())
