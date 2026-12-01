@@ -26,6 +26,7 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -128,6 +129,17 @@ public class RecipeService {
 
     public List<Recipe> listOwnedRecipes(long accountId) {
         return recipeRepository.findByAccount_AccountIdOrderByRecipeNameAsc(accountId);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Recipe> browseRecipes(Pageable pageable) {
+        return recipeRepository.findAllByLikeCount(ReactionType.POSITIVE, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Recipe> listLikedRecipes(long accountId, Pageable pageable) {
+        return recipeRepository.findLikedRecipesByAccount(
+                accountId, ReactionType.POSITIVE, pageable);
     }
 
     public Recipe getOwnedRecipe(long recipeId, long accountId) {

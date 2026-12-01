@@ -92,7 +92,7 @@ public class AccountService implements UserDetailsService {
      * Validates and applies account profile changes, including restriction names.
      *
      * @param accountId ID of the account to update
-     * @param request requested password, pantry, or restriction changes
+     * @param request requested name, password, pantry, or restriction changes
      * @return {@code true} when all requested changes are valid and saved;
      *         {@code false} when the request or account is invalid
      */
@@ -105,6 +105,12 @@ public class AccountService implements UserDetailsService {
 
         Account account = accountRepository.findById(accountId);
         if (account == null) {
+            return false;
+        }
+
+        String firstName = request.firstName();
+        if (firstName != null
+                && (firstName.isBlank() || firstName.trim().length() > 255)) {
             return false;
         }
 
@@ -160,6 +166,10 @@ public class AccountService implements UserDetailsService {
         }
 
         // Apply changes after validation
+        if (firstName != null) {
+            account.setFirstName(firstName.trim());
+        }
+
         if (changePassword) {
             account.setPassword(passwordEncoder.encode(newPassword));
         }
@@ -285,5 +295,15 @@ public class AccountService implements UserDetailsService {
      */
     public List<DietaryRestriction> getDietaryRestrictionsForAccount(long accountId) {
         return accountRepository.findDietaryRestrictionsByAccountId(accountId);
+    }
+
+    /**
+     * Retrieves the ingredients saved in an account's pantry.
+     *
+     * @param accountId ID of the account to query
+     * @return ingredients associated with the account
+     */
+    public List<Ingredient> getPantryIngredientsForAccount(long accountId) {
+        return ingredientRepository.findByAccounts_AccountId(accountId);
     }
 }

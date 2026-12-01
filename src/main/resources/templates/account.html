@@ -12,23 +12,117 @@
             <main class="panel">
                 <h2 class="panel-title">Account Info</h2>
 
-                <form class="account-form" onsubmit="return false;">
+                <form id="account-info-form"
+                      class="account-form"
+                      th:data-update-url="@{/account/api/update}"
+                      onsubmit="return false;">
                     <label for="name">Name</label>
-                    <input id="name" type="text" value="John Doe" />
+                    <input id="name" name="firstName" type="text" maxlength="255"
+                           autocomplete="given-name" th:value="${accountInfo.firstName}" required />
 
                     <label for="email">Email</label>
-                    <input id="email" type="email" value="email@email.com" />
+                    <input id="email" type="email" maxlength="255" autocomplete="email"
+                           th:value="${accountInfo.email}" readonly />
 
-                    <label for="password">Password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        value="passwordplaceholder"
-                    />
+                    <label for="current-password">Current password</label>
+                    <input id="current-password" name="currentPassword" type="password"
+                           autocomplete="current-password" />
 
-                    <button class="btn">Submit</button>
+                    <label for="new-password">New password</label>
+                    <input id="new-password" name="newPassword" type="password"
+                           maxlength="255" autocomplete="new-password" />
+                    <p class="account-profile-password-hint">
+                        Leave the new password blank to keep your current password.
+                    </p>
+
+                    <button class="btn" type="submit">Save changes</button>
+                    <p id="account-info-status" class="account-info-status"
+                       role="status" aria-live="polite"></p>
                 </form>
+
+                <section class="dietary-restrictions-section" aria-labelledby="dietary-restrictions-heading">
+                    <h3 id="dietary-restrictions-heading">Dietary Restrictions</h3>
+                    <form id="dietary-restriction-form"
+                          class="dietary-restriction-form"
+                          th:action="@{/api/dietary-restrictions}"
+                          method="post">
+                        <label for="dietary-restriction-name">Add a dietary restriction</label>
+                        <input id="dietary-restriction-name" name="dietaryRestrictionName"
+                               type="text" maxlength="255" required
+                               placeholder="e.g. peanut-free" />
+                        <label for="dietary-restriction-ingredient-filter">
+                            Ingredients to exclude
+                        </label>
+                        <input id="dietary-restriction-ingredient-filter"
+                               class="dietary-restriction-ingredient-filter"
+                               type="search" placeholder="Filter ingredients" />
+                        <div id="dietary-restriction-ingredients"
+                             class="dietary-restriction-ingredients"
+                             role="group" aria-label="Ingredients to exclude">
+                            <label class="dietary-restriction-ingredient"
+                                   th:each="ingredient : ${ingredients}">
+                                <input type="checkbox"
+                                       th:value="${ingredient.ingredientId}" />
+                                <span th:text="${ingredient.ingredientName}">Ingredient</span>
+                            </label>
+                        </div>
+                        <p class="dietary-restriction-empty"
+                           th:if="${#lists.isEmpty(ingredients)}">
+                            No ingredients are available yet.
+                        </p>
+                        <div id="new-dietary-ingredient-entry"></div>
+                        <button class="btn dietary-restriction-submit" type="submit">
+                            Add restriction
+                        </button>
+                    </form>
+                    <p id="dietary-restriction-status" class="dietary-restriction-status"
+                       role="status" aria-live="polite"></p>
+                    <p id="dietary-restriction-empty"
+                       class="dietary-restriction-empty"
+                       th:hidden="${!#lists.isEmpty(dietaryRestrictions)}">
+                        No dietary restrictions saved yet.
+                    </p>
+                    <ul id="dietary-restriction-list"
+                        class="dietary-restriction-list"
+                        th:data-delete-url="@{/api/dietary-restrictions}">
+                        <li class="dietary-restriction-item"
+                            th:each="restriction : ${dietaryRestrictions}"
+                            th:data-restriction-id="${restriction.dietaryRestrictionId}">
+                            <div class="dietary-restriction-content">
+                                <div class="dietary-restriction-details">
+                                    <strong class="dietary-restriction-name"
+                                            th:text="${restriction.dietaryRestrictionName}">Dietary restriction</strong>
+                                    <span class="dietary-restriction-ingredient-heading">Ingredients to exclude:</span>
+                                    <ul class="dietary-restriction-saved-ingredients"
+                                        th:if="${!#lists.isEmpty(restriction.ingredients)}">
+                                        <li th:each="ingredient : ${restriction.ingredients}"
+                                            th:text="${ingredient.ingredientName}">Ingredient</li>
+                                    </ul>
+                                    <span class="dietary-restriction-no-ingredients"
+                                          th:if="${#lists.isEmpty(restriction.ingredients)}">
+                                        None selected
+                                    </span>
+                                </div>
+                                <span class="dietary-restriction-ingredient-id"
+                                      th:each="ingredient : ${restriction.ingredients}"
+                                      th:data-ingredient-id="${ingredient.ingredientId}"
+                                      hidden></span>
+                            </div>
+                            <div class="dietary-restriction-actions">
+                                <button class="dietary-restriction-edit" type="button"
+                                        th:attr="aria-label=|Edit ${restriction.dietaryRestrictionName}|">
+                                    Edit
+                                </button>
+                                <button class="dietary-restriction-remove" type="button"
+                                        th:attr="aria-label=|Remove ${restriction.dietaryRestrictionName}|">
+                                    Remove
+                                </button>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
             </main>
         </div>
+        <script th:src="@{/js/account.js}"></script>
     </body>
 </html>

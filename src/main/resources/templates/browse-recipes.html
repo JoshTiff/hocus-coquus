@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head('Browse Recipes')}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: site-header}"></header>
+
+        <main class="panel browse-page">
+            <h1 class="browse-page-title">Browse Recipes</h1>
+
+            <form id="browse-search-form"
+                  class="browse-search"
+                  role="search"
+                  aria-label="Search recipes"
+                  method="get"
+                  th:action="@{/search}"
+                  th:data-authenticated="${isAuthenticated}"
+                  th:data-has-restrictions="${!#lists.isEmpty(dietaryRestrictions)}"
+                  th:data-login-url="@{/login}"
+                  th:data-account-url="@{/account}">
+                <label class="browse-search-label" for="browse-search-type">Search by</label>
+                <select id="browse-search-type" name="searchType">
+                    <option value="NAME" th:selected="${searchType == 'NAME'}">Name</option>
+                    <option value="INGREDIENTS" th:selected="${searchType == 'INGREDIENTS'}">Ingredients</option>
+                    <option value="DIETARY_RESTRICTION"
+                            th:selected="${searchType == 'DIETARY_RESTRICTION'}">Dietary Restriction</option>
+                </select>
+                <label class="browse-search-label" for="browse-search-input">Search text</label>
+                <input id="browse-search-input" name="query" type="search" placeholder="Search recipes"
+                       th:disabled="${searchType == 'DIETARY_RESTRICTION'}" />
+                <div id="browse-dietary-options"
+                     class="browse-dietary-options"
+                     th:hidden="${searchType != 'DIETARY_RESTRICTION' or !isAuthenticated}">
+                    <span class="browse-dietary-options-heading">Dietary restrictions</span>
+                    <label class="browse-dietary-select-all">
+                        <input id="browse-dietary-select-all" type="checkbox" />
+                        <span>Select all</span>
+                    </label>
+                    <div id="browse-dietary-restrictions"
+                         class="browse-dietary-restriction-list">
+                        <label class="browse-dietary-restriction"
+                               th:each="restriction : ${dietaryRestrictions}">
+                            <input type="checkbox" name="dietaryRestrictionIds"
+                                   th:value="${restriction.dietaryRestrictionId}"
+                                   th:checked="${#lists.contains(selectedRestrictionIds, restriction.dietaryRestrictionId)}" />
+                            <span th:text="${restriction.dietaryRestrictionName}">Dietary restriction</span>
+                        </label>
+                    </div>
+                    <span class="browse-search-hint">Leave all unselected to use every saved restriction.</span>
+                </div>
+                <button class="btn" type="submit">Search</button>
+            </form>
+
+            <p id="browse-search-message" class="browse-search-message" role="status" aria-live="polite"
+               th:hidden="${searchMessage == null}">
+                <span th:text="${searchMessage}"></span>
+                <a th:if="${searchMessageLink == 'LOGIN'}"
+                   th:href="@{/login}"
+                   th:text="${searchMessageLinkText}">Log in</a>
+                <a th:if="${searchMessageLink == 'ACCOUNT'}"
+                   th:href="@{/account}"
+                   th:text="${searchMessageLinkText}">Continue</a>
+            </p>
+
+            <p class="browse-empty-state" th:if="${recipes.isEmpty()}">
+                <span th:if="${dietarySearchActive}">No recipes found for those dietary restrictions.</span>
+                <span th:unless="${dietarySearchActive}">No recipes have been added yet.</span>
+            </p>
+
+            <ul class="browse-grid" th:unless="${recipes.isEmpty()}">
+                <li class="browse-card" th:each="recipe : ${recipes.content}">
+                    <a class="browse-card-link" th:href="@{/recipe/{recipeId}(recipeId=${recipe.recipeId})}">
+                        <img class="browse-card-image"
+                             th:if="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                             th:src="${recipe.image}"
+                             th:alt="${recipe.recipeName}" />
+                        <div class="browse-card-placeholder"
+                             th:unless="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                             aria-label="No image available">
+                            No image
+                        </div>
+                        <span class="browse-card-name" th:text="${recipe.recipeName}">Recipe name</span>
+                    </a>
+                </li>
+            </ul>
+
+            <nav class="browse-pagination" th:if="${recipes.totalPages > 0}" aria-label="Recipe pages">
+                <a class="browse-page-arrow btn"
+                   th:if="${recipes.hasPrevious()}"
+                   th:href="@{/browse-recipes(page=${recipes.number - 1}, searchType=${dietarySearchActive ? 'DIETARY_RESTRICTION' : null}, dietaryRestrictionIds=${dietarySearchActive ? selectedRestrictionIds : null})}"
+                   aria-label="Previous page">&larr;</a>
+                <span class="browse-page-status"
+                      th:text="|Page ${recipes.number + 1} of ${recipes.totalPages}|">Page 1 of 1</span>
+                <a class="browse-page-arrow btn"
+                   th:if="${recipes.hasNext()}"
+                   th:href="@{/browse-recipes(page=${recipes.number + 1}, searchType=${dietarySearchActive ? 'DIETARY_RESTRICTION' : null}, dietaryRestrictionIds=${dietarySearchActive ? selectedRestrictionIds : null})}"
+                   aria-label="Next page">&rarr;</a>
+            </nav>
+        </main>
+        <script th:src="@{/js/browse-recipes.js}"></script>
+    </body>
+</html>
