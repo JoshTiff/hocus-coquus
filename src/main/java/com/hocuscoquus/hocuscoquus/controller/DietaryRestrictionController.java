@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,6 +19,7 @@ import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
 import com.hocuscoquus.hocuscoquus.model.DietaryRestrictionCreateRequest;
 import com.hocuscoquus.hocuscoquus.model.DietaryRestrictionRecord;
+import com.hocuscoquus.hocuscoquus.model.DietaryRestrictionUpdateRequest;
 import com.hocuscoquus.hocuscoquus.service.AccountDietaryRestrictionService;
 
 /**
@@ -39,10 +41,10 @@ public class DietaryRestrictionController {
     }
 
     /**
-     * Creates a restriction and associates the submitted saved ingredient IDs.
+     * Creates a restriction, reusing selected ingredients and creating missing names.
      *
      * @param accountDetails authenticated account, or {@code null} if unauthenticated
-     * @param request restriction name and optional ingredient IDs
+     * @param request restriction name, selected IDs, and optional ingredient names
      * @return {@code 201} with the saved restriction, {@code 400} for invalid input,
      *         or {@code 401} when unauthenticated
      */
@@ -69,9 +71,52 @@ public class DietaryRestrictionController {
 
         try {
             DietaryRestriction created =
-                    dietaryRestrictionService.createDietaryRestriction(restriction);
+                    dietaryRestrictionService.createDietaryRestriction(
+                            restriction, request.ingredientNames());
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(DietaryRestrictionRecord.from(created));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(exception.getMessage());
+        }
+    }
+
+    /**
+     * Updates an account-owned restriction and its ingredient links.
+     *
+     * @param accountDetails authenticated account, or {@code null} if unauthenticated
+     * @param dietaryRestrictionId restriction to update
+     * @param request new restriction name and ingredient selections
+     * @return {@code 200} with the updated restriction, {@code 400} for invalid input,
+     *         {@code 401} when unauthenticated, or {@code 404} when not owned
+     */
+    @PutMapping("/{dietaryRestrictionId}")
+    public ResponseEntity<?> update(
+            @AuthenticationPrincipal AccountDetails accountDetails,
+            @PathVariable long dietaryRestrictionId,
+            @jakarta.validation.Valid @RequestBody DietaryRestrictionUpdateRequest request) {
+        if (accountDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        DietaryRestriction restriction = new DietaryRestriction();
+        restriction.setDietaryRestrictionName(request.dietaryRestrictionName());
+        List<Ingredient> ingredients = new ArrayList<>();
+        if (request.ingredientIds() != null) {
+            for (Long ingredientId : request.ingredientIds()) {
+                Ingredient ingredient = new Ingredient();
+                ingredient.setIngredientId(ingredientId);
+                ingredients.add(ingredient);
+            }
+        }
+        restriction.setIngredients(ingredients);
+
+        try {
+            DietaryRestriction updated = dietaryRestrictionService.updateDietaryRestriction(
+                    dietaryRestrictionId, restriction, request.ingredientNames());
+            if (updated == null) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(DietaryRestrictionRecord.from(updated));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().body(exception.getMessage());
         }

@@ -74,6 +74,58 @@ class UpdateAccountIntegrationTest {
         entityManager.clear();
     }
 
+    @Test
+    void updateAccount_updatesFirstNameAndPasswordWithoutChangingEmail() {
+        Account account = createAccount();
+        long accountId = account.getAccountId();
+        String originalEmail = account.getEmail();
+
+        AccountUpdateRequest request = new AccountUpdateRequest(
+                "oldPassword", "newPassword", null, null, "Updated Name");
+        assertTrue(accountService.updateAccount(
+                accountId,
+                request));
+
+        flushAndClear();
+
+        Account persisted = accountRepository.findById(accountId);
+        assertEquals("Updated Name", persisted.getFirstName());
+        assertEquals(originalEmail, persisted.getEmail());
+        assertTrue(passwordEncoder.matches("newPassword", persisted.getPassword()));
+    }
+
+    @Test
+    void updateAccount_invalidFirstNameDoesNotChangeAccount() {
+        Account account = createAccount();
+        long accountId = account.getAccountId();
+
+        assertFalse(accountService.updateAccount(accountId,
+                new AccountUpdateRequest(null, null, null, null, "   ")));
+
+        flushAndClear();
+
+        Account persisted = accountRepository.findById(accountId);
+        assertEquals("Test", persisted.getFirstName());
+        assertEquals(account.getEmail(), persisted.getEmail());
+    }
+
+    @Test
+    void updateAccount_wrongCurrentPasswordDoesNotChangeNameOrPassword() {
+        Account account = createAccount();
+        long accountId = account.getAccountId();
+        String originalName = account.getFirstName();
+
+        assertFalse(accountService.updateAccount(accountId,
+                new AccountUpdateRequest(
+                        "wrongPassword", "newPassword", null, null, "Changed Name")));
+
+        flushAndClear();
+
+        Account persisted = accountRepository.findById(accountId);
+        assertEquals(originalName, persisted.getFirstName());
+        assertTrue(passwordEncoder.matches("oldPassword", persisted.getPassword()));
+    }
+
     private Set<Long> getAccountIngredientIds(long accountId) {
         return ingredientRepository.findByAccounts_AccountId(accountId)
                 .stream()

@@ -3,7 +3,10 @@ package com.hocuscoquus.hocuscoquus.repository;
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
 import com.hocuscoquus.hocuscoquus.entity.Reaction;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
+import com.hocuscoquus.hocuscoquus.model.ReactionType;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.NativeQuery;
@@ -24,6 +27,18 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Recipe> findForUpdateByRecipeIdAndAccount_AccountId(long recipeId, long accountId);
+
+    @Query(value = """
+            SELECT r
+            FROM Recipe r
+            LEFT JOIN r.reactions reaction ON reaction.reactionType = :positiveType
+            GROUP BY r
+            ORDER BY COUNT(reaction) DESC, r.recipeName ASC
+            """,
+            countQuery = "SELECT COUNT(r) FROM Recipe r")
+    Page<Recipe> findAllByLikeCount(
+            @Param("positiveType") ReactionType positiveType, Pageable pageable);
+
     @Query("SELECT reaction FROM Reaction reaction WHERE reaction.recipe.recipeId = :recipeId")
     List<Reaction> findByRecipe_RecipeId(@Param("recipeId") long recipeId);
 
@@ -34,6 +49,26 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             + "WHERE reaction.recipe.recipeId = :recipeId AND reaction.account.accountId = :accountId")
     Reaction findByRecipe_RecipeIdAndAccount_AccountId(
             @Param("recipeId") long recipeId, @Param("accountId") long accountId);
+
+    @Query(value = """
+            SELECT DISTINCT r
+            FROM Recipe r
+            JOIN r.reactions reaction
+            WHERE reaction.account.accountId = :accountId
+              AND reaction.reactionType = :positiveType
+            ORDER BY r.recipeName ASC
+            """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT r)
+                    FROM Recipe r
+                    JOIN r.reactions reaction
+                    WHERE reaction.account.accountId = :accountId
+                      AND reaction.reactionType = :positiveType
+                    """)
+    Page<Recipe> findLikedRecipesByAccount(
+            @Param("accountId") long accountId,
+            @Param("positiveType") ReactionType positiveType,
+            Pageable pageable);
 
     @Query("""
     		SELECT r
@@ -60,6 +95,41 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
             """)
     List<Recipe> findRecipesWithoutDietaryRestrictions(
             @Param("dietaryRestrictions") List<DietaryRestriction> dietaryRestrictions);
+
+    @Query(value = """
+            SELECT r
+            FROM Recipe r
+            LEFT JOIN r.reactions reaction ON reaction.reactionType = :positiveType
+            WHERE r.account IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT ri
+                  FROM RecipeIngredient ri
+                  JOIN ri.ingredient i
+                  JOIN i.dietaryRestriction dr
+                  WHERE ri.recipe = r
+                    AND dr IN :dietaryRestrictions
+              )
+            GROUP BY r
+            ORDER BY COUNT(reaction) DESC, r.recipeName ASC
+            """,
+            countQuery = """
+                    SELECT COUNT(r)
+                    FROM Recipe r
+                    WHERE r.account IS NOT NULL
+                      AND NOT EXISTS (
+                          SELECT ri
+                          FROM RecipeIngredient ri
+                          JOIN ri.ingredient i
+                          JOIN i.dietaryRestriction dr
+                          WHERE ri.recipe = r
+                            AND dr IN :dietaryRestrictions
+                      )
+                    """)
+    Page<Recipe> findPageRecipesWithoutDietaryRestrictions(
+            @Param("dietaryRestrictions") List<DietaryRestriction> dietaryRestrictions,
+            @Param("positiveType") ReactionType positiveType,
+            Pageable pageable);
+
     @NativeQuery("""
         WITH matches AS (
             SELECT
@@ -81,5 +151,12 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
         FROM Recipe
         NATURAL JOIN matches""")
     List<Recipe> findBySimilarIngredients(@Param("similarToRecipeId") long similarToRecipeId);
-	
+
+    @Query("""
+            SELECT r
+            FROM Recipe r
+            WHERE UPPER(r.recipeName) LIKE UPPER(CONCAT('%', :name, '%'))
+              AND r.account IS NOT NULL
+            """)
+    List<Recipe> findByRecipeName(@Param("name") String name);
 }

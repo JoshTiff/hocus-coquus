@@ -89,6 +89,31 @@ class UpdateAccountControllerTest {
     }
 
     @Test
+    void updateAccount_updatesFirstNameThroughExistingEndpoint() throws Exception {
+        when(accountService.updateAccount(eq(1L), any(AccountUpdateRequest.class)))
+                .thenReturn(true);
+        AccountDetails user = testUser();
+
+        mockMvc.perform(patch(UPDATE_URL)
+                .with(user(user))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                        "firstName": "Updated Name"
+                    }
+                    """))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<AccountUpdateRequest> captor =
+                ArgumentCaptor.forClass(AccountUpdateRequest.class);
+        verify(accountService).updateAccount(eq(1L), captor.capture());
+        assertEquals("Updated Name", captor.getValue().firstName());
+        assertEquals("Updated Name", user.getFirstName());
+        assertEquals("test@example.com", user.getUsername());
+    }
+
+    @Test
     void updateAccount_serviceRejectsRequest_returnsBadRequest() throws Exception {
         when(accountService.updateAccount(eq(1L), any(AccountUpdateRequest.class)))
                 .thenReturn(false);

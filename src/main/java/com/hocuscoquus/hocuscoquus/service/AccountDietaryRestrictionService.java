@@ -2,7 +2,10 @@ package com.hocuscoquus.hocuscoquus.service;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -19,7 +22,7 @@ import com.hocuscoquus.hocuscoquus.repository.AccountRepository;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
 
 /**
- * Creates and deletes dietary restrictions owned by the authenticated account.
+ * Creates, updates, and deletes dietary restrictions owned by the authenticated account.
  */
 @Service
 public class AccountDietaryRestrictionService {
@@ -52,6 +55,12 @@ public class AccountDietaryRestrictionService {
      */
     @Transactional
     public DietaryRestriction createDietaryRestriction(DietaryRestriction restriction) {
+        return createDietaryRestriction(restriction, List.of());
+    }
+
+    @Transactional
+    public DietaryRestriction createDietaryRestriction(
+            DietaryRestriction restriction, List<String> ingredientNames) {
         if (restriction == null
                 || restriction.getDietaryRestrictionId() != 0
                 || restriction.getDietaryRestrictionName() == null
@@ -73,7 +82,8 @@ public class AccountDietaryRestrictionService {
             throw new IllegalArgumentException("Dietary restriction already exists: " + name);
         }
 
-        List<Ingredient> ingredients = resolveIngredients(restriction.getIngredients());
+        List<Ingredient> ingredients = resolveIngredients(
+                restriction.getIngredients(), ingredientNames);
         restriction.setDietaryRestrictionName(name);
         restriction.setAccount(account);
         restriction.setIngredients(ingredients);
@@ -95,6 +105,83 @@ public class AccountDietaryRestrictionService {
         }
         ingredientRepository.saveAll(ingredients);
         return savedRestriction;
+    }
+
+    /**
+     * Updates an account-owned restriction and replaces its associated ingredients.
+     *
+     * @param dietaryRestrictionId restriction ID
+     * @param updates new name and existing ingredient IDs
+     * @param ingredientNames names of additional ingredients to create or reuse
+     * @return updated restriction, or {@code null} if it is not owned by the account
+     */
+    @Transactional
+    public DietaryRestriction updateDietaryRestriction(
+            long dietaryRestrictionId,
+            DietaryRestriction updates,
+            List<String> ingredientNames) {
+        if (dietaryRestrictionId <= 0) {
+            return null;
+        }
+        if (updates == null
+                || updates.getDietaryRestrictionName() == null
+                || updates.getDietaryRestrictionName().isBlank()
+                || updates.getDietaryRestrictionName().length() > 255) {
+            throw new IllegalArgumentException("Invalid dietary restriction");
+        }
+
+        long accountId = getAuthenticatedAccountId();
+        Account account = accountRepository.findById(accountId);
+        if (account == null) {
+            return null;
+        }
+
+        DietaryRestriction existing = account.getDietaryRestrictions().stream()
+                .filter(restriction -> restriction.getDietaryRestrictionId()
+                        == dietaryRestrictionId)
+                .findFirst()
+                .orElse(null);
+        if (existing == null) {
+            return null;
+        }
+
+        String name = updates.getDietaryRestrictionName().trim();
+        if (account.getDietaryRestrictions().stream()
+                .anyMatch(restriction -> restriction.getDietaryRestrictionId()
+                        != dietaryRestrictionId
+                        && name.equalsIgnoreCase(restriction.getDietaryRestrictionName()))) {
+            throw new IllegalArgumentException("Dietary restriction already exists: " + name);
+        }
+
+        List<Ingredient> oldIngredients = new ArrayList<>(existing.getIngredients());
+        List<Ingredient> newIngredients = resolveIngredients(
+                updates.getIngredients(), ingredientNames);
+        for (Ingredient ingredient : oldIngredients) {
+            ingredient.getDietaryRestriction().removeIf(
+                    restriction -> restriction.getDietaryRestrictionId()
+                            == dietaryRestrictionId);
+        }
+
+        existing.setDietaryRestrictionName(name);
+        existing.setIngredients(newIngredients);
+        for (Ingredient ingredient : newIngredients) {
+            if (ingredient.getDietaryRestriction().stream()
+                    .noneMatch(restriction -> restriction.getDietaryRestrictionId()
+                            == dietaryRestrictionId)) {
+                ingredient.getDietaryRestriction().add(existing);
+            }
+        }
+        accountRepository.save(account);
+
+        Map<Long, Ingredient> changedIngredients = new LinkedHashMap<>();
+        for (Ingredient ingredient : oldIngredients) {
+            changedIngredients.put(ingredient.getIngredientId(), ingredient);
+        }
+        for (Ingredient ingredient : newIngredients) {
+            changedIngredients.put(ingredient.getIngredientId(), ingredient);
+        }
+        ingredientRepository.saveAll(changedIngredients.values());
+        return existing;
     }
 
     /**
@@ -146,27 +233,55 @@ public class AccountDietaryRestrictionService {
      * @return the persisted ingredients matching the supplied IDs
      * @throws IllegalArgumentException if an ID is missing, repeated, or invalid
      */
-    private List<Ingredient> resolveIngredients(List<Ingredient> requestedIngredients) {
-        if (requestedIngredients == null || requestedIngredients.isEmpty()) {
-            return new ArrayList<>();
-        }
-
-        List<Long> ingredientIds = new ArrayList<>(requestedIngredients.size());
+    private List<Ingredient> resolveIngredients(
+            List<Ingredient> requestedIngredients, List<String> ingredientNames) {
+        List<Long> ingredientIds = requestedIngredients == null
+                ? new ArrayList<>()
+                : new ArrayList<>(requestedIngredients.size());
         Set<Long> uniqueIds = new HashSet<>();
-        for (Ingredient ingredient : requestedIngredients) {
-            if (ingredient == null
-                    || ingredient.getIngredientId() <= 0
-                    || !uniqueIds.add(ingredient.getIngredientId())) {
-                throw new IllegalArgumentException("Dietary restriction ingredients must be unique saved ingredients");
+        if (requestedIngredients != null) {
+            for (Ingredient ingredient : requestedIngredients) {
+                if (ingredient == null
+                        || ingredient.getIngredientId() <= 0
+                        || !uniqueIds.add(ingredient.getIngredientId())) {
+                    throw new IllegalArgumentException(
+                            "Dietary restriction ingredients must be unique saved ingredients");
+                }
+                ingredientIds.add(ingredient.getIngredientId());
             }
-            ingredientIds.add(ingredient.getIngredientId());
         }
 
         List<Ingredient> ingredients = ingredientRepository.findAllById(ingredientIds);
         if (ingredients.size() != ingredientIds.size()) {
             throw new IllegalArgumentException("One or more dietary restriction ingredients do not exist");
         }
-        return ingredients;
+        Map<Long, Ingredient> resolvedIngredients = new LinkedHashMap<>();
+        for (Ingredient ingredient : ingredients) {
+            resolvedIngredients.put(ingredient.getIngredientId(), ingredient);
+        }
+
+        if (ingredientNames != null) {
+            Set<String> uniqueNames = new HashSet<>();
+            for (String ingredientName : ingredientNames) {
+                if (ingredientName == null
+                        || ingredientName.isBlank()
+                        || ingredientName.trim().length() > 255) {
+                    throw new IllegalArgumentException("Invalid ingredient name");
+                }
+                String normalizedName = ingredientName.trim().toLowerCase(Locale.ROOT);
+                if (!uniqueNames.add(normalizedName)) {
+                    continue;
+                }
+                Ingredient ingredient = ingredientRepository.findByIngredientName(normalizedName);
+                if (ingredient == null) {
+                    ingredient = new Ingredient();
+                    ingredient.setIngredientName(normalizedName);
+                    ingredient = ingredientRepository.save(ingredient);
+                }
+                resolvedIngredients.putIfAbsent(ingredient.getIngredientId(), ingredient);
+            }
+        }
+        return new ArrayList<>(resolvedIngredients.values());
     }
 
     /**

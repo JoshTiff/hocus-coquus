@@ -1,5 +1,6 @@
 package com.hocuscoquus.hocuscoquus.service;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -34,6 +35,10 @@ public class IngredientService {
         }
 
         return ingredientRepository.save(ingredient);
+    }
+
+    public List<Ingredient> getAllIngredients() {
+        return ingredientRepository.findAll();
     }
 
     public void deleteIngredient(long ingredientId) {

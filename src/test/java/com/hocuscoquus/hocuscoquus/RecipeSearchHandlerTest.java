@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -36,6 +39,7 @@ import com.hocuscoquus.hocuscoquus.service.RecipeSearchService;
 
 @ExtendWith(MockitoExtension.class)
 class RecipeSearchHandlerTest {
+    private static final PageRequest FIRST_PAGE = PageRequest.of(0, 20);
 
 	private Account account; 
 		
@@ -188,7 +192,7 @@ class RecipeSearchHandlerTest {
                 .thenReturn(List.of());
 
         ResponseEntity<?> response =
-                handler.processSearchByDietaryRestrictionsRequest();
+                handler.processSearchByDietaryRestrictionsRequest(null, FIRST_PAGE);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         verifyNoInteractions(recipeSearchService);
@@ -202,21 +206,20 @@ class RecipeSearchHandlerTest {
         when(accountService.getDietaryRestrictionsForAccount(17L))
                 .thenReturn(List.of(restriction));
         when(recipeSearchService.searchRecipesByDietaryRestrictions(
-                List.of(restriction))).thenReturn(List.of());
+                List.of(restriction), null, FIRST_PAGE))
+                .thenReturn(new PageImpl<>(List.of(), FIRST_PAGE, 0));
 
         ResponseEntity<?> response =
-                handler.processSearchByDietaryRestrictionsRequest();
+                handler.processSearchByDietaryRestrictionsRequest(null, FIRST_PAGE);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(
-                "No recipes found that meet your dietary restrictions",
-                response.getBody());
+        assertEquals(0, ((Page<?>) response.getBody()).getTotalElements());
         verify(recipeSearchService).searchRecipesByDietaryRestrictions(
-                List.of(restriction));
+                List.of(restriction), null, FIRST_PAGE);
     }
 
     @Test
-    void searchByDietaryRestrictions_usesOnlySelectedAccountRestriction() {
+    void searchByDietaryRestrictions_usesSelectedAccountRestrictionsAndPage() {
         // Supplying an ID applies only that account-owned restriction to the search.
         DietaryRestriction peanutFree = new DietaryRestriction();
         peanutFree.setDietaryRestrictionId(23L);
@@ -235,49 +238,21 @@ class RecipeSearchHandlerTest {
                 .build();
         when(accountService.getDietaryRestrictionsForAccount(17L))
                 .thenReturn(List.of(peanutFree, dairyFree));
+        PageRequest requestedPage = PageRequest.of(1, 1);
         when(recipeSearchService.searchRecipesByDietaryRestrictions(
-                List.of(peanutFree))).thenReturn(List.of(firstRecipe, secondRecipe));
+                List.of(peanutFree, dairyFree), List.of(23L, 24L), requestedPage))
+                .thenReturn(new PageImpl<>(
+                        List.of(firstRecipe), requestedPage, 2));
 
         ResponseEntity<?> response =
-                handler.processSearchByDietaryRestrictionsRequest(23L);
+                handler.processSearchByDietaryRestrictionsRequest(
+                        List.of(23L, 24L), requestedPage);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(2, ((List<?>) response.getBody()).size());
+        assertEquals(1, ((Page<?>) response.getBody()).getContent().size());
+        assertEquals(2, ((Page<?>) response.getBody()).getTotalElements());
         verify(recipeSearchService).searchRecipesByDietaryRestrictions(
-                List.of(peanutFree));
-    }
-
-    @Test
-    void searchByDietaryRestrictions_appliesAllSavedRestrictionsToMultipleRecipes() {
-        // Without an ID, every saved restriction is applied and every matching recipe is returned.
-        DietaryRestriction peanutFree = new DietaryRestriction();
-        peanutFree.setDietaryRestrictionId(23L);
-        peanutFree.setDietaryRestrictionName("Peanut-Free");
-        DietaryRestriction dairyFree = new DietaryRestriction();
-        dairyFree.setDietaryRestrictionId(24L);
-        dairyFree.setDietaryRestrictionName("Dairy-Free");
-        Account account = accountDetails.getAccount();
-        Recipe firstRecipe = Recipe.builder()
-                .setRecipeName("Vegetable soup")
-                .setAccount(account)
-                .build();
-        Recipe secondRecipe = Recipe.builder()
-                .setRecipeName("Fruit salad")
-                .setAccount(account)
-                .build();
-        when(accountService.getDietaryRestrictionsForAccount(17L))
-                .thenReturn(List.of(peanutFree, dairyFree));
-        when(recipeSearchService.searchRecipesByDietaryRestrictions(
-                List.of(peanutFree, dairyFree)))
-                .thenReturn(List.of(firstRecipe, secondRecipe));
-
-        ResponseEntity<?> response =
-                handler.processSearchByDietaryRestrictionsRequest();
-
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(2, ((List<?>) response.getBody()).size());
-        verify(recipeSearchService).searchRecipesByDietaryRestrictions(
-                List.of(peanutFree, dairyFree));
+                List.of(peanutFree, dairyFree), List.of(23L, 24L), requestedPage);
     }
 
     @Test
@@ -286,12 +261,17 @@ class RecipeSearchHandlerTest {
         peanutFree.setDietaryRestrictionId(23L);
         when(accountService.getDietaryRestrictionsForAccount(17L))
                 .thenReturn(List.of(peanutFree));
+        when(recipeSearchService.searchRecipesByDietaryRestrictions(
+                List.of(peanutFree), List.of(99L), FIRST_PAGE))
+                .thenThrow(new IllegalArgumentException("Unowned restriction"));
 
         ResponseEntity<?> response =
-                handler.processSearchByDietaryRestrictionsRequest(99L);
+                handler.processSearchByDietaryRestrictionsRequest(
+                        List.of(99L), FIRST_PAGE);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        verifyNoInteractions(recipeSearchService);
+        verify(recipeSearchService).searchRecipesByDietaryRestrictions(
+                List.of(peanutFree), List.of(99L), FIRST_PAGE);
     }
 
     @Test
@@ -300,7 +280,7 @@ class RecipeSearchHandlerTest {
         SecurityContextHolder.clearContext();
 
         ResponseEntity<?> response =
-                handler.processSearchByDietaryRestrictionsRequest();
+                handler.processSearchByDietaryRestrictionsRequest(null, FIRST_PAGE);
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
         verifyNoInteractions(accountService, recipeSearchService);
