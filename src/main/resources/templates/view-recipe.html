@@ -12,7 +12,7 @@
         />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=delete,favorite,thumb_down,thumb_up"
+            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=delete,favorite,thumb_down,thumb_up,add"
         />
         <link rel="stylesheet" th:href="@{/css/styles.css}" />
         <link rel="stylesheet" th:href="@{/css/account.css}" />
@@ -84,14 +84,39 @@
                     <p class="recipe-reaction-error" role="alert" hidden></p>
                 </section>
 
-                <section class="recipe-tags" aria-label="Recipe tags">
-                    <span class="recipe-tag" th:if="${recipe.visibleRecipeTags != null}"
-                          th:each="recipeTag : ${recipe.visibleRecipeTags}"
-                          th:text="${recipeTag.tag}">Recipe tag</span>
+                <section class="recipe-tags" aria-label="Recipe tags"
+                         th:data-tag-api="@{/api/recipe-tags}"
+                         th:data-recipe-id="${recipe.recipeId}">
+                    <button class="recipe-tag" type="button"
+                            sec:authorize="isAuthenticated()"
+                            th:if="${recipe.visibleRecipeTags != null}"
+                            th:each="recipeTag : ${recipe.visibleRecipeTags}"
+                            th:data-tag-id="${recipeTag.recipeTagId}"
+                            th:text="${recipeTag.tag}">Recipe tag</button>
                     <p class="empty-section"
                        th:if="${recipe.visibleRecipeTags == null or #lists.isEmpty(recipe.visibleRecipeTags)}">
                         No tags have been added yet.
                     </p>
+                    <button id="add-tag-button" class="btn recipe-tag-add" type="button"
+                            sec:authorize="isAuthenticated()" aria-label="Add tag">
+                        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                    </button>
+                    <div id="recipe-tag-actions" hidden>
+                        <button id="edit-tag-button" class="btn" type="button">Edit</button>
+                        <button id="delete-tag-button" class="btn" type="button">Delete</button>
+                    </div>
+                    <form id="recipe-tag-form" hidden>
+                        <div class="recipe-share-controls">
+                            <input id="recipe-tag-input" list="recipe-tag-options" maxlength="255"
+                                   placeholder="New or existing tag" required />
+                            <button class="btn" type="submit">Save</button>
+                            <button id="cancel-tag-button" class="btn" type="button">Cancel</button>
+                        </div>
+                        <datalist id="recipe-tag-options">
+                            <option th:each="accountTag : ${accountTags}" th:value="${accountTag.tag}"></option>
+                        </datalist>
+                    </form>
+                    <p id="recipe-tag-error" class="recipe-share-error" role="alert" hidden></p>
                     <p class="empty-section recipe-login-prompt" sec:authorize="!isAuthenticated()">
                         <a th:href="@{/login}">Log in</a> to add tags.
                     </p>
@@ -323,6 +348,79 @@
                             });
                         }
                     });
+                });
+            }
+
+            const tagSection = document.querySelector('.recipe-tags');
+            const tagForm = document.getElementById('recipe-tag-form');
+            if (tagForm) {
+                const tagApi = tagSection.dataset.tagApi;
+                const recipeId = tagSection.dataset.recipeId;
+                const tagInput = document.getElementById('recipe-tag-input');
+                const tagActions = document.getElementById('recipe-tag-actions');
+                const tagError = document.getElementById('recipe-tag-error');
+                let selectedTag = null;
+
+                const showTagForm = () => {
+                    tagActions.hidden = true;
+                    tagError.hidden = true;
+                    tagForm.hidden = false;
+                    tagInput.focus();
+                };
+
+                const sendTagRequest = async (url, options) => {
+                    try {
+                        const response = await fetch(url, options);
+                        if (!response.ok) {
+                            throw new Error('Could not save the tag. Please try again.');
+                        }
+                        window.location.reload();
+                    } catch (error) {
+                        tagError.textContent = error.message;
+                        tagError.hidden = false;
+                    }
+                };
+
+                document.getElementById('add-tag-button').addEventListener('click', () => {
+                    selectedTag = null;
+                    tagInput.value = '';
+                    showTagForm();
+                });
+                document.getElementById('cancel-tag-button').addEventListener('click', () => {
+                    tagForm.hidden = true;
+                });
+                tagSection.querySelectorAll('button.recipe-tag').forEach((tag) => {
+                    tag.addEventListener('click', () => {
+                        selectedTag = tag;
+                        tagForm.hidden = true;
+                        tagError.hidden = true;
+                        tagActions.hidden = false;
+                    });
+                });
+                document.getElementById('edit-tag-button').addEventListener('click', () => {
+                    tagInput.value = selectedTag.textContent;
+                    showTagForm();
+                });
+                document.getElementById('delete-tag-button').addEventListener('click', () => {
+                    sendTagRequest(`${tagApi}/delete-tag/${selectedTag.dataset.tagId}?recipeId=${recipeId}`, {
+                        method: 'DELETE'
+                    });
+                });
+
+                tagForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    const name = tagInput.value.trim();
+                    if (selectedTag) {
+                        sendTagRequest(`${tagApi}/update-tag/${selectedTag.dataset.tagId}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ tag: name })
+                        });
+                    } else {
+                        sendTagRequest(`${tagApi}/add-tag/${recipeId}?tagName=${encodeURIComponent(name)}`, {
+                            method: 'PUT'
+                        });
+                    }
                 });
             }
 
