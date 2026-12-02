@@ -31,6 +31,7 @@ import com.hocuscoquus.hocuscoquus.model.CalendarEntryRequest;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import com.hocuscoquus.hocuscoquus.model.CalendarScheduleRecipeRequest;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportFactory;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -48,13 +49,14 @@ class UpdateMealPlanningCalendarUnitTest {
     @Mock private EntityManager entityManager;
     @Mock private TypedQuery<Calendar> calendarQuery;
     @Mock private TypedQuery<CalendarEntry> entryQuery;
+    @Mock private CalendarExportFactory calendarExportFactory;
 
     private CalendarService service;
     private Calendar calendar;
 
     @BeforeEach
     void setUp() {
-        service = new CalendarService();
+        service = new CalendarService(calendarExportFactory);
         ReflectionTestUtils.setField(service, "entityManager", entityManager);
         Account account = new Account();
         account.setAccountId(ACCOUNT_ID);

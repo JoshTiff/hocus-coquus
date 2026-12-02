@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -14,6 +17,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 
 import com.hocuscoquus.hocuscoquus.entity.Account;
+import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstraction;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
 import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
@@ -23,6 +27,10 @@ import com.hocuscoquus.hocuscoquus.model.CalendarEntryRecipeRequest;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryRequest;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import com.hocuscoquus.hocuscoquus.model.CalendarScheduleRecipeRequest;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportAbstract;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportDownload;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportFactory;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportType;
 
 @Service
 public class CalendarService {
@@ -31,6 +39,13 @@ public class CalendarService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    private final CalendarExportFactory calendarExportFactory;
+    
+    public CalendarService(CalendarExportFactory calendarExportFactory) {
+    	this.calendarExportFactory = calendarExportFactory;
+    }
+    
+    
     @Transactional
     public Calendar createCalendar(
             CalendarCreateDto calendarCreateDto,
@@ -306,18 +321,6 @@ public class CalendarService {
         return CalendarEntryResponse.fromEntity(entry);
     }
 
-    /**
-     * Downloads the calendar.
-     *
-     * @return true when calendar download is successful, false otherwise
-     */
-    public boolean downloadCalendar(long calendarId) {
-
-        // TODO: add implementation for this method
-
-        return false;
-    }
-
 
     @Transactional
     public void linkGoogleCalendar(long accountId, long calendarId, String accessToken,
@@ -377,4 +380,39 @@ public class CalendarService {
 
         return entry;
     }
+
+	public ResponseEntity<?> processCalendarDownload(AccountDetails details, long calendarId) {
+		
+		Calendar calendar = getCalendarForAccount(calendarId, details.getAccountId());
+		if (calendar == null) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Calendar not found");
+		}
+		
+		byte[] file = downloadCalendar(calendar);
+
+		String filename = String.join("_", calendar.getCalendarName().split(" ")) + ".ics";
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDispositionFormData("attachment", filename);
+        headers.setContentLength(file.length);
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(file);
+	}
+	
+	public byte[] downloadCalendar(Calendar calendar) {
+		
+		CalendarExportAbstract exporter = calendarExportFactory.getCalendarExportAbstraction(CalendarExportType.DOWNLOAD);
+
+		if (!(exporter instanceof CalendarExportDownload downloadExporter)) {
+            throw new IllegalStateException("Calendar download export failed");
+        }
+    	
+    	if (!downloadExporter.export(calendar)) {
+            throw new IllegalStateException("Calendar download export failed");
+        }
+    	
+    	return downloadExporter.getFile();
+	}
 }

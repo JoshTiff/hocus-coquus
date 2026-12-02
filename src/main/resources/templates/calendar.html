@@ -49,7 +49,9 @@
                 </div>
 
                 <div class="calendar-actions" aria-label="Calendar actions">
-                    <button class="btn" type="button">Download</button>
+                	<a th:if="${currentCalendar != null}" th:href="@{/api/calendar/{id}/download(id=${currentCalendar.calendarId})}" th:download>
+                		<button class="btn" type="button">Download</button>
+					</a>
                     <th:block th:if="${currentCalendar != null}">
                         <form th:if="${currentCalendar.googleCalendarId == null}" method="post"
                               th:action="@{/api/calendar/{id}/google/connect(id=${currentCalendar.calendarId})}">
