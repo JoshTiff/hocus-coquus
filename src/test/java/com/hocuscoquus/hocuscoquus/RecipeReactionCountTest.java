@@ -27,6 +27,24 @@ class RecipeReactionCountTest {
 	}
 
 	@Test
+	void countsPositiveReactionsWhenThereAreNoNegativeReactions() {
+		Recipe recipe = Recipe.builder().setRecipeName("Test recipe").build();
+		recipe.getReactions().add(reaction(ReactionType.POSITIVE));
+
+		assertEquals(Map.of(ReactionType.POSITIVE, 1, ReactionType.NEGATIVE, 0),
+				recipe.computeNumReactions());
+	}
+
+	@Test
+	void countsNegativeReactionsWhenThereAreNoPositiveReactions() {
+		Recipe recipe = Recipe.builder().setRecipeName("Test recipe").build();
+		recipe.getReactions().add(reaction(ReactionType.NEGATIVE));
+
+		assertEquals(Map.of(ReactionType.POSITIVE, 0, ReactionType.NEGATIVE, 1),
+				recipe.computeNumReactions());
+	}
+
+	@Test
 	void includesZeroForReactionTypesWithNoReactions() {
 		Recipe recipe = Recipe.builder().setRecipeName("Test recipe").build();
 
