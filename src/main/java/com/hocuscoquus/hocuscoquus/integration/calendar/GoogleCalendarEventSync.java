@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstract.SyncResult;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
@@ -21,7 +22,7 @@ final class GoogleCalendarEventSync {
         this.events = events;
     }
 
-    CalendarIntegrationAbstraction.SyncResult sync(long calendarId, List<CalendarEntryResponse> entries) {
+    SyncResult sync(long calendarId, List<CalendarEntryResponse> entries) {
         var desired = new LinkedHashMap<String, Meal>();
         for (var entry : entries) {
             if (!entry.recipes().isEmpty()) {
@@ -58,7 +59,7 @@ final class GoogleCalendarEventSync {
                             "extendedProperties", Map.of("private", tags)))
                     .retrieve().toBodilessEntity();
         }
-        return new CalendarIntegrationAbstraction.SyncResult(desired.size(), updated, removed);
+        return new SyncResult(desired.size(), updated, removed);
     }
 
     private List<RemoteEvent> listManagedEvents(long calendarId) {

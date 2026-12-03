@@ -26,6 +26,7 @@ import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
 import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationFactory;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryRecipeRequest;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryRequest;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
@@ -47,6 +48,7 @@ class UpdateMealPlanningCalendarUnitTest {
     private static final Instant LATER = DATE.plusSeconds(3600);
 
     @Mock private EntityManager entityManager;
+    @Mock private CalendarIntegrationFactory integrationFactory;
     @Mock private TypedQuery<Calendar> calendarQuery;
     @Mock private TypedQuery<CalendarEntry> entryQuery;
     @Mock private CalendarExportFactory calendarExportFactory;
@@ -56,7 +58,7 @@ class UpdateMealPlanningCalendarUnitTest {
 
     @BeforeEach
     void setUp() {
-        service = new CalendarService(calendarExportFactory);
+        service = new CalendarService(integrationFactory, calendarExportFactory);
         ReflectionTestUtils.setField(service, "entityManager", entityManager);
         Account account = new Account();
         account.setAccountId(ACCOUNT_ID);

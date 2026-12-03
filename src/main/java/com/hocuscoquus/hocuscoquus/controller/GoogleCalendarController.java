@@ -21,7 +21,6 @@ import org.springframework.web.util.WebUtils;
 
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
-import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstraction;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
 
 @Controller
@@ -29,11 +28,9 @@ import com.hocuscoquus.hocuscoquus.service.CalendarService;
 public class GoogleCalendarController {
     private static final String PENDING = "googleCalendarAuthorization";
     private final CalendarService calendars;
-    private final CalendarIntegrationAbstraction integration;
 
-    public GoogleCalendarController(CalendarService calendars, CalendarIntegrationAbstraction integration) {
+    public GoogleCalendarController(CalendarService calendars) {
         this.calendars = calendars;
-        this.integration = integration;
     }
 
     @PostMapping("/{calendarId}/google/connect")
@@ -83,7 +80,7 @@ public class GoogleCalendarController {
         String state = UUID.randomUUID().toString();
         URI url;
         try {
-            url = integration.authorize(state);
+            url = calendars.getGoogleAuthorizationUrl(state);
         } catch (IllegalStateException ex) {
             redirect.addFlashAttribute("googleMessage", ex.getMessage());
             return calendarPage(calendarId);
@@ -110,11 +107,11 @@ public class GoogleCalendarController {
             redirect.addFlashAttribute("googleMessage", "Google authorization was not completed.");
         } else {
             try {
-                String token = integration.exchangeCode(code);
+                String token = calendars.exchangeGoogleAuthorizationCode(code);
                 if (pending.sync()) {
                     syncMeals(pending.accountId(), pending.calendarId(), token, redirect);
                 } else {
-                    calendars.linkGoogleCalendar(pending.accountId(), pending.calendarId(), token, integration);
+                    calendars.linkGoogleCalendar(pending.accountId(), pending.calendarId(), token);
                     redirect.addFlashAttribute("googleMessage", "Your Google calendar is ready.");
                 }
                 session.setAttribute(tokenKey(pending.accountId(), pending.calendarId()), token);
@@ -133,7 +130,7 @@ public class GoogleCalendarController {
     }
 
     private void syncMeals(long accountId, long calendarId, String token, RedirectAttributes redirect) {
-        var result = calendars.syncGoogleCalendar(accountId, calendarId, token, integration);
+        var result = calendars.syncGoogleCalendar(accountId, calendarId, token);
         redirect.addFlashAttribute("googleMessage", "Sync complete. Created %d, updated %d, removed %d."
                 .formatted(result.created(), result.updated(), result.removed()));
     }

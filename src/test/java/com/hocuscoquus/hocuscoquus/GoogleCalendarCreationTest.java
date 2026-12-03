@@ -9,14 +9,15 @@ import com.hocuscoquus.hocuscoquus.controller.GoogleCalendarController;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
-import com.hocuscoquus.hocuscoquus.integration.calendar.GoogleCalendarImplementation;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationFactory;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationGoogle;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationType;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
 import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportFactory;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -27,9 +28,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import org.springframework.web.util.UriComponentsBuilder;
 
 class GoogleCalendarCreationTest {
-	
-	@Mock CalendarExportFactory calendarExportFactory;
-	
+
+    @Test
+    void factoryReturnsConfiguredGoogleIntegration() {
+        var integration = mock(CalendarIntegrationGoogle.class);
+        var factory = new CalendarIntegrationFactory(integration);
+
+        assertSame(integration, factory.getIntegration(CalendarIntegrationType.GOOGLE));
+    }
+
     @Test
     void consentCreatesOneCalendarAndConsumesTheState() {
         var calendar = new Calendar();
@@ -38,15 +45,15 @@ class GoogleCalendarCreationTest {
         calendar.setAccount(account);
         calendar.setCalendarName("Weekly Meals");
         var user = new AccountDetails(account);
-        var service = spy(new CalendarService(calendarExportFactory));
+        var builder = RestClient.builder();
+        var google = MockRestServiceServer.bindTo(builder).build();
+        var integration = new CalendarIntegrationGoogle("client", "secret", "http://localhost:8080/api/calendar/google/callback", builder.build());
+        var service = spy(new CalendarService(new CalendarIntegrationFactory(integration), mock(CalendarExportFactory.class)));
         doReturn(calendar).when(service).getCalendarForAccount(2L, 1L);
         var entities = mock(EntityManager.class);
         when(entities.find(Calendar.class, 2L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(calendar);
         ReflectionTestUtils.setField(service, "entityManager", entities);
 
-        var builder = RestClient.builder();
-        var google = MockRestServiceServer.bindTo(builder).build();
-        var integration = new GoogleCalendarImplementation("client", "secret", "http://localhost:8080/api/calendar/google/callback", builder.build());
         google.expect(requestTo("https://oauth2.googleapis.com/token"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().formDataContains(java.util.Map.of("code", "test-code", "grant_type", "authorization_code")))
@@ -57,7 +64,7 @@ class GoogleCalendarCreationTest {
                 .andExpect(content().json("{\"summary\":\"Hocus Coquus - Weekly Meals\"}"))
                 .andRespond(withSuccess("{\"id\":\"remote-id\",\"kind\":\"calendar#calendar\"}", MediaType.APPLICATION_JSON));
 
-        var controller = new GoogleCalendarController(service, integration);
+        var controller = new GoogleCalendarController(service);
         var session = new MockHttpSession();
         var redirect = new RedirectAttributesModelMap();
         String url = controller.connect(2L, user, session, redirect);
