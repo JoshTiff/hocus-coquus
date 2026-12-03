@@ -1,10 +1,12 @@
 package com.hocuscoquus.hocuscoquus;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -14,9 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
+import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
 import com.hocuscoquus.hocuscoquus.model.CalendarCreateDto;
+import com.hocuscoquus.hocuscoquus.model.CalendarEntryRequest;
+import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import com.hocuscoquus.hocuscoquus.service.AccountService;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 @SpringBootTest
 @Transactional
@@ -26,6 +34,9 @@ public class DeleteCalendarTest {
 
     @Autowired
     AccountService accountService;
+
+    @PersistenceContext
+    EntityManager entityManager;
 
     private Account createAccount() {
         return accountService.createAccount(
@@ -85,5 +96,32 @@ public class DeleteCalendarTest {
         // Calendar should not exist
         assertNull(calendarService.getCalendarForAccount(calendarId, account.getAccountId()));
         assertTrue(calendarService.getCalendarsForAccount(account.getAccountId()).isEmpty());
+    }
+
+    @Test
+    void testingCalendarWithEntries() {
+        Account account = createAccount();
+        Calendar calendar = createCalendar(account);
+        long calendarId = calendar.getCalendarId();
+
+        // Add entries to calendar
+        Instant firstTime = Instant.parse("2026-12-01T18:00:00Z");
+        CalendarEntryResponse first = calendarService.addEntry(
+                account.getAccountId(), calendarId, new CalendarEntryRequest(firstTime));
+        CalendarEntryResponse second = calendarService.addEntry(
+                account.getAccountId(), calendarId, new CalendarEntryRequest(firstTime.plusSeconds(3600)));
+
+        // Entries exist before deletion
+        assertEquals(2, calendarService.getEntries(account.getAccountId(), calendarId).size());
+
+        // Delete calendar
+        assertTrue(calendarService.deleteCalendar(account.getAccountId(), calendarId));
+        entityManager.flush();
+        entityManager.clear();
+
+        // Confirm calendar and its entries no longer exist
+        assertNull(entityManager.find(Calendar.class, calendarId));
+        assertNull(entityManager.find(CalendarEntry.class, first.calendarEntryId()));
+        assertNull(entityManager.find(CalendarEntry.class, second.calendarEntryId()));
     }
 }
