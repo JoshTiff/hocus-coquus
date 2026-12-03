@@ -65,8 +65,6 @@
                            th:href="@{https://calendar.google.com/calendar/embed(src=${currentCalendar.googleCalendarId})}"
                            target="_blank" rel="noopener noreferrer">Open Google Calendar</a>
                     </th:block>
-                    <button id="calendar-add-recipe" class="btn" type="button"
-                            th:if="${currentCalendar != null}" disabled>Add Recipe</button>
                 </div>
 
                 <dialog id="calendar-entry-dialog" class="calendar-entry-dialog"
@@ -117,7 +115,6 @@
                 const calendarApi = `${panel.dataset.calendarApi}/${encodeURIComponent(calendarId)}`;
                 const recipeBase = panel.dataset.recipeBase;
                 const grid = document.getElementById('calendar-grid');
-                const addButton = document.getElementById('calendar-add-recipe');
                 const dialog = document.getElementById('calendar-entry-dialog');
                 const form = document.getElementById('calendar-entry-form');
                 const dialogTitle = document.getElementById('calendar-dialog-title');
@@ -169,7 +166,6 @@
 
                 function setBusy(value) {
                     busy = value;
-                    addButton.disabled = value || !entriesLoaded;
                     submitButton.disabled = value || (mode !== 'move' && recipeSelect.options.length <= 1);
                     cancelButton.disabled = value;
                     grid.querySelectorAll('button').forEach(button => {
@@ -380,7 +376,6 @@
                     return [];
                 }
 
-                addButton.addEventListener('click', () => openDialog('schedule'));
                 cancelButton.addEventListener('click', () => dialog.close());
                 dialog.addEventListener('cancel', event => {
                     if (busy) event.preventDefault();

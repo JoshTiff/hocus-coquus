@@ -303,6 +303,46 @@
     letter-spacing: var(--letter-spacing);
 }
 
+button.recipe-tag {
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.recipe-tags [hidden] {
+    display: none;
+}
+
+#recipe-tag-actions:not([hidden]) {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+}
+
+#recipe-tag-form:not([hidden]) {
+    flex-basis: 100%;
+    display: grid;
+    gap: 0.65rem;
+    justify-items: center;
+}
+
+#recipe-tag-form .recipe-share-controls {
+    width: 100%;
+    max-width: 30rem;
+}
+
+#recipe-tag-error {
+    flex-basis: 100%;
+    text-align: center;
+}
+
+.recipe-tag-add {
+    padding: 0.35rem 0.6rem;
+    cursor: pointer;
+}
+
 .recipe-content {
     display: grid;
     grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.2fr);

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head('Tagged Recipes')}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: site-header}"></header>
+
+        <div class="account-layout">
+            <aside th:replace="~{fragments/layout :: sidebar('tagged')}"></aside>
+
+            <main class="panel">
+                <h2 class="panel-title" th:text="${tag.tag}">Tag name</h2>
+                <a th:href="@{/account/tagged}">&larr; Back to tags</a>
+
+                <p class="browse-empty-state" th:if="${tag.recipes.isEmpty()}">
+                    No recipes have this tag yet.
+                </p>
+
+                <ul class="browse-grid" th:unless="${tag.recipes.isEmpty()}">
+                    <li class="browse-card" th:each="recipe : ${tag.recipes}">
+                        <a class="browse-card-link" th:href="@{/recipe/{recipeId}(recipeId=${recipe.recipeId})}">
+                            <img class="browse-card-image"
+                                 th:if="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                                 th:src="${recipe.image}"
+                                 th:alt="${recipe.recipeName}" />
+                            <div class="browse-card-placeholder"
+                                 th:unless="${recipe.image != null and !#strings.isEmpty(recipe.image)}"
+                                 aria-label="No image available">
+                                No image
+                            </div>
+                            <span class="browse-card-name" th:text="${recipe.recipeName}">Recipe name</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <button id="delete-tag-button" class="btn" type="button"
+                        th:data-delete-url="@{/api/recipe-tags/delete-tag/{id}(id=${tag.recipeTagId})}"
+                        th:data-redirect-url="@{/account/tagged}">
+                    Delete tag
+                </button>
+            </main>
+        </div>
+        <script th:src="@{/js/account-tagged.js}"></script>
+    </body>
+</html>
