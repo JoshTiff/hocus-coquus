@@ -11,9 +11,12 @@ import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
 import com.hocuscoquus.hocuscoquus.integration.calendar.GoogleCalendarImplementation;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportFactory;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -24,6 +27,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import org.springframework.web.util.UriComponentsBuilder;
 
 class GoogleCalendarCreationTest {
+	
+	@Mock CalendarExportFactory calendarExportFactory;
+	
     @Test
     void consentCreatesOneCalendarAndConsumesTheState() {
         var calendar = new Calendar();
@@ -32,7 +38,7 @@ class GoogleCalendarCreationTest {
         calendar.setAccount(account);
         calendar.setCalendarName("Weekly Meals");
         var user = new AccountDetails(account);
-        var service = spy(new CalendarService());
+        var service = spy(new CalendarService(calendarExportFactory));
         doReturn(calendar).when(service).getCalendarForAccount(2L, 1L);
         var entities = mock(EntityManager.class);
         when(entities.find(Calendar.class, 2L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(calendar);
