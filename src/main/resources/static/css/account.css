@@ -69,6 +69,34 @@
     margin-bottom: 1.5rem;
 }
 
+.my-recipe-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.my-recipe-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.my-recipe-edit,
+.my-recipe-delete {
+    padding: 0.45rem 0.9rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.my-recipes-error {
+    margin-top: 0.75rem;
+    color: var(--light-primary);
+    font-size: 0.95rem;
+}
+
 /* ---------- My Account form ---------- */
 .account-form {
     display: flex;
@@ -555,6 +583,11 @@
 }
 
 @media (max-width: 480px) {
+    .my-recipe-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     .dietary-restriction-new-ingredient-controls {
         flex-direction: column;
     }

@@ -256,6 +256,21 @@ h1.welcome {
     padding: 1rem 2rem;
 }
 
+.brew:disabled {
+    cursor: not-allowed;
+    opacity: 0.72;
+}
+
+.brew-login-message {
+    margin-top: 0.5rem;
+    color: var(--white);
+    font-size: 0.95rem;
+}
+
+.brew-login-message a {
+    color: var(--primary);
+}
+
 .material-symbols-outlined {
     color: var(--white);
     font-variation-settings:

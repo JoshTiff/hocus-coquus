@@ -1,0 +1,120 @@
+.create-recipe-page {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 56rem);
+    margin: 1rem auto 3rem;
+}
+
+.create-recipe-page .panel-title {
+    margin-bottom: 1.25rem;
+}
+
+.create-recipe-form {
+    display: grid;
+    gap: 0.6rem;
+    width: 100%;
+}
+
+.create-recipe-form > label,
+.create-recipe-ingredients legend {
+    color: var(--white);
+    font-size: 1rem;
+}
+
+.create-recipe-form input,
+.create-recipe-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--white);
+    border-radius: 0.8rem;
+    color: var(--white);
+    background: rgba(8, 0, 46, 0.3);
+    font: inherit;
+}
+
+.create-recipe-form input::placeholder,
+.create-recipe-form textarea::placeholder {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.create-recipe-form textarea {
+    resize: vertical;
+}
+
+.create-recipe-ingredients {
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 0.5rem;
+    border: 0;
+    min-width: 0;
+}
+
+.create-recipe-ingredients legend span,
+.create-recipe-form > label span {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.9rem;
+}
+
+#recipeIngredientRows {
+    min-width: 0;
+}
+
+.create-recipe-ingredient-row {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(5.5rem, 0.8fr) minmax(0, 1.5fr) auto;
+    gap: 0.5rem;
+}
+
+.create-recipe-form .btn-outline {
+    justify-self: start;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--white);
+    border-radius: var(--border-radius);
+    color: var(--white);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.create-recipe-form :focus-visible {
+    outline: 2px solid var(--light-primary);
+    outline-offset: 3px;
+}
+
+.create-recipe-error {
+    color: var(--light-primary);
+    font-size: 0.9rem;
+}
+
+.create-recipe-submit {
+    justify-self: center;
+    margin-top: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+}
+
+.create-recipe-submit:disabled,
+.create-recipe-form .btn-outline:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+@media (max-width: 650px) {
+    .create-recipe-ingredient-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .create-recipe-page {
+        padding: 1.25rem 1rem;
+    }
+
+    .create-recipe-ingredient-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
