@@ -3,19 +3,17 @@
     <head th:replace="~{fragments/layout :: head('Create Calendar')}"></head>
     <body>
         <header th:replace="~{fragments/layout :: site-header}"></header>
-        <div>
-            <p id="calendar-create-error" role="alert" hidden></p>
-            <form id="calendar-create-form" method="post" th:action="@{/api/calendar/create}"
-                  th:data-calendar-url="@{/calendar}">
+        <main class="panel calendar-create-page">
+            <p id="calendar-create-error" class="calendar-create-error" role="alert" hidden></p>
+            <form id="calendar-create-form" class="calendar-create-form" method="post"
+                  th:action="@{/api/calendar/create}" th:data-calendar-url="@{/calendar}">
                 <label for="calendarName">Calendar Name</label>
                 <input id="calendarName" name="calendarName" type="text" maxlength="255" required>
-                <br>
                 <label for="description">Description</label>
                 <textarea id="description" name="description" maxlength="255"></textarea>
-                <br>
-                <button type="submit">Create Calendar</button>
+                <button class="btn calendar-create-submit" type="submit">Create Calendar</button>
             </form>
-        </div>
+        </main>
         <script th:src="@{/js/calendar-create.js}"></script>
     </body>
 </html>

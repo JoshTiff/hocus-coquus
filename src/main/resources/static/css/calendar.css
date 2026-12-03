@@ -1,5 +1,146 @@
 /* Calendar page. Shared colors, fonts, and button styling come from styles.css. */
 
+.calendar-create-page {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 42rem);
+    margin: clamp(2rem, 8vh, 5rem) auto 3rem;
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border-color: rgba(255, 255, 255, 0.7);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(8, 0, 46, 0.28));
+    box-shadow: 0 1.25rem 3.5rem rgba(8, 0, 46, 0.28);
+    backdrop-filter: blur(0.35rem);
+}
+
+.calendar-create-form {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.calendar-create-form label {
+    margin-top: 0.35rem;
+    color: var(--white);
+    font-size: 1.05rem;
+    letter-spacing: var(--letter-spacing);
+}
+
+.calendar-create-form input,
+.calendar-create-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 0.8rem;
+    background: rgba(8, 0, 46, 0.35);
+    color: var(--white);
+    font: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.calendar-create-form textarea {
+    min-height: 9rem;
+    resize: vertical;
+}
+
+.calendar-create-form input:focus,
+.calendar-create-form textarea:focus {
+    border-color: var(--light-primary);
+    outline: none;
+    background: rgba(8, 0, 46, 0.5);
+    box-shadow: 0 0 0 3px rgba(255, 182, 182, 0.2);
+}
+
+.calendar-create-form :focus-visible {
+    outline: 2px solid var(--light-primary);
+    outline-offset: 3px;
+}
+
+.calendar-create-submit {
+    justify-self: end;
+    margin-top: 0.75rem;
+    padding: 0.8rem 1.6rem;
+    cursor: pointer;
+}
+
+.calendar-create-submit:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.calendar-create-error:not([hidden]) {
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(255, 182, 182, 0.7);
+    border-radius: 0.7rem;
+    background: rgba(90, 15, 44, 0.3);
+    color: var(--light-primary);
+}
+
+.calendar-switch-page {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 42rem);
+    margin: clamp(2rem, 8vh, 5rem) auto 3rem;
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border-color: rgba(255, 255, 255, 0.7);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(8, 0, 46, 0.28));
+    box-shadow: 0 1.25rem 3.5rem rgba(8, 0, 46, 0.28);
+    backdrop-filter: blur(0.35rem);
+}
+
+.calendar-switch-form {
+    display: grid;
+    gap: 0.85rem;
+    width: 100%;
+}
+
+.calendar-switch-form label {
+    color: var(--white);
+    font-size: 1.05rem;
+    letter-spacing: var(--letter-spacing);
+}
+
+.calendar-switch-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 0.8rem;
+    background: #1f1650;
+    color: var(--white);
+    font: inherit;
+}
+
+.calendar-switch-form select:focus-visible {
+    outline: 2px solid var(--light-primary);
+    outline-offset: 3px;
+}
+
+.calendar-switch-submit {
+    justify-self: end;
+    margin-top: 0.5rem;
+    padding: 0.8rem 1.6rem;
+    cursor: pointer;
+}
+
+.calendar-switch-error {
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(255, 182, 182, 0.7);
+    border-radius: 0.7rem;
+    background: rgba(90, 15, 44, 0.3);
+    color: var(--light-primary);
+}
+
+.calendar-switch-empty {
+    margin: 0;
+    color: var(--white);
+    font-size: 1.1rem;
+    line-height: 1.6;
+    text-align: center;
+}
+
 .calendar-page {
     display: block;
     width: min(70rem, 100%);
