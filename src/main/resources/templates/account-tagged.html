@@ -12,29 +12,16 @@
             <main class="panel">
                 <h2 class="panel-title">Tagged Recipes</h2>
 
-                <ul class="tag-grid">
-                    <li>
-                        <a href="#" class="tag-tile">
-                            <img th:src="@{/images/recipes/recipe-1.png}" alt="" />
-                            <span>Comfort Food</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#" class="tag-tile">
-                            <img th:src="@{/images/recipes/recipe-2.png}" alt="" />
-                            <span>Dinner Ideas</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#" class="tag-tile">
-                            <img th:src="@{/images/recipes/recipe-3.png}" alt="" />
-                            <span>Breakfast</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#" class="tag-tile">
-                            <img th:src="@{/images/recipes/recipe-4.png}" alt="" />
-                            <span>Food for Thanksgiving</span>
+                <p class="browse-empty-state" th:if="${tags.isEmpty()}">
+                    You have not tagged any recipes yet.
+                </p>
+
+                <ul class="tag-grid" th:unless="${tags.isEmpty()}">
+                    <li th:each="tag : ${tags}">
+                        <a th:href="@{/account/tagged/{id}(id=${tag.recipeTagId})}" class="tag-tile">
+                            <img th:if="${!tag.recipes.isEmpty() and tag.recipes[0].image != null and !#strings.isEmpty(tag.recipes[0].image)}"
+                                 th:src="${tag.recipes[0].image}" alt="" />
+                            <span th:text="${tag.tag}">Tag name</span>
                         </a>
                     </li>
                 </ul>

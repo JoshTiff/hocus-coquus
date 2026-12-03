@@ -97,8 +97,21 @@ public class PageController {
 	}
 
 	@GetMapping("/account/tagged")
-	public String taggedRecipes() {
+	public String taggedRecipes(@AuthenticationPrincipal AccountDetails account, Model model) {
+		model.addAttribute("tags", recipeService.getRecipeTagsByAccount(account.getAccountId()));
 		return "account-tagged";
+	}
+
+	@GetMapping("/account/tagged/{recipeTagId}")
+	public String taggedRecipesByTag(@PathVariable long recipeTagId,
+			@AuthenticationPrincipal AccountDetails account,
+			Model model) {
+		try {
+			model.addAttribute("tag", recipeService.getRecipeTag(account.getAccountId(), recipeTagId));
+		} catch (IllegalArgumentException ex) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
+		}
+		return "account-tagged-recipes";
 	}
 
 	@GetMapping("/search")
@@ -260,6 +273,9 @@ public class PageController {
 					.orElse(null);
 		}
 		model.addAttribute("userReaction", userReaction);
+		model.addAttribute("accountTags", account == null
+				? List.of()
+				: recipeService.getRecipeTagsByAccount(account.getAccountId()));
 	}
 
 	@GetMapping("/login")
