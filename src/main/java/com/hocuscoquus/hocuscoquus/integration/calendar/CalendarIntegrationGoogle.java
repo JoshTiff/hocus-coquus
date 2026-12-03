@@ -20,13 +20,13 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
-public class GoogleCalendarImplementation implements CalendarIntegrationAbstraction {
+public class CalendarIntegrationGoogle extends CalendarIntegrationAbstract {
     private final String clientId;
     private final String clientSecret;
     private final String redirectUri;
     private final RestClient client;
 
-    public GoogleCalendarImplementation(
+    public CalendarIntegrationGoogle(
             @Value("${GOOGLE_CALENDAR_CLIENT_ID:}") String clientId,
             @Value("${GOOGLE_CALENDAR_CLIENT_SECRET:}") String clientSecret,
             @Value("${GOOGLE_CALENDAR_REDIRECT_URI:}") String redirectUri,
@@ -101,4 +101,5 @@ public class GoogleCalendarImplementation implements CalendarIntegrationAbstract
                 .defaultHeaders(headers -> headers.setBearerAuth(accessToken)).build();
         return new GoogleCalendarEventSync(events).sync(calendarId, entries);
     }
+
 }

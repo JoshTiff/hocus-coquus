@@ -7,15 +7,19 @@ import com.hocuscoquus.hocuscoquus.controller.GoogleCalendarController;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
-import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstraction.SyncResult;
-import com.hocuscoquus.hocuscoquus.integration.calendar.GoogleCalendarImplementation;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstract.SyncResult;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationFactory;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationGoogle;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse.RecipeSummary;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
@@ -30,13 +34,13 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class GoogleCalendarSyncTest {
     private static final String BASE = "https://www.googleapis.com/calendar/v3/calendars/google-id/events";
     private static final Instant START = Instant.parse("2026-12-01T23:00:00Z");
-    private final GoogleCalendarImplementation integration;
+    private final CalendarIntegrationGoogle integration;
     private final MockRestServiceServer google;
 
     GoogleCalendarSyncTest() {
         var builder = RestClient.builder();
         google = MockRestServiceServer.bindTo(builder).build();
-        integration = new GoogleCalendarImplementation("client", "secret", "callback", builder.build());
+        integration = new CalendarIntegrationGoogle("client", "secret", "callback", builder.build());
     }
 
     @Test
@@ -89,13 +93,24 @@ class GoogleCalendarSyncTest {
         account.setAccountId(7L);
         var user = new AccountDetails(account);
         var calendar = new Calendar();
+        calendar.setAccount(account);
         calendar.setGoogleCalendarId("google-id");
-        var calendars = mock(CalendarService.class);
-        when(calendars.getCalendarForAccount(2L, 7L)).thenReturn(calendar);
-        when(calendars.syncGoogleCalendar(7L, 2L, "session-token", integration)).thenReturn(new SyncResult(1, 0, 0));
+        var calendars = spy(new CalendarService(new CalendarIntegrationFactory(integration)));
+        doReturn(calendar).when(calendars).getCalendarForAccount(2L, 7L);
+        var entities = mock(EntityManager.class);
+        when(entities.find(Calendar.class, 2L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(calendar);
+        ReflectionTestUtils.setField(calendars, "entityManager", entities);
         google.expect(requestTo("https://oauth2.googleapis.com/token"))
                 .andRespond(withSuccess("{\"access_token\":\"session-token\"}", MediaType.APPLICATION_JSON));
-        var controller = new GoogleCalendarController(calendars, integration);
+        String eventsUrl = BASE + "?privateExtendedProperty=hcCalendar%3D2";
+        google.expect(requestTo(eventsUrl)).andExpect(header("Authorization", "Bearer session-token"))
+                .andRespond(withSuccess("""
+                        {"items":[{"id":"removed","extendedProperties":{"private":{"hcCalendar":"2","hcEntry":"8"}}}]}
+                        """, MediaType.APPLICATION_JSON));
+        google.expect(requestTo(BASE + "/removed")).andExpect(method(HttpMethod.DELETE)).andRespond(withSuccess());
+        google.expect(requestTo(eventsUrl)).andExpect(header("Authorization", "Bearer session-token"))
+                .andRespond(withSuccess("{\"items\":[]}", MediaType.APPLICATION_JSON));
+        var controller = new GoogleCalendarController(calendars);
         var session = new MockHttpSession();
         var redirect = new RedirectAttributesModelMap();
         String url = controller.sync(2L, user, session, redirect);
@@ -103,10 +118,9 @@ class GoogleCalendarSyncTest {
         String state = auth.getQueryParams().getFirst("state");
         assertNotNull(state);
         assertEquals("redirect:/calendar?calendarId=2", controller.callback(state, "code", null, user, session, redirect));
-        assertEquals("Sync complete. Created 1, updated 0, removed 0.", redirect.getFlashAttributes().get("googleMessage"));
+        assertEquals("Sync complete. Created 0, updated 0, removed 1.", redirect.getFlashAttributes().get("googleMessage"));
         assertEquals("redirect:/calendar?calendarId=2", controller.sync(2L, user, session, redirect));
-        verify(calendars, times(2)).syncGoogleCalendar(7L, 2L, "session-token", integration);
-        verify(calendars, never()).linkGoogleCalendar(anyLong(), anyLong(), anyString(), any());
+        assertEquals("Sync complete. Created 0, updated 0, removed 0.", redirect.getFlashAttributes().get("googleMessage"));
         google.verify();
     }
 }

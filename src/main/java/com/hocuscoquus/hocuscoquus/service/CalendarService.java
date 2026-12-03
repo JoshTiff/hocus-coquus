@@ -1,5 +1,6 @@
 package com.hocuscoquus.hocuscoquus.service;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -14,10 +15,13 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 
 import com.hocuscoquus.hocuscoquus.entity.Account;
-import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstraction;
 import com.hocuscoquus.hocuscoquus.entity.Calendar;
 import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstract;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationAbstract.SyncResult;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationFactory;
+import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationType;
 import com.hocuscoquus.hocuscoquus.model.CalendarCreateDto;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryRecipeRequest;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryRequest;
@@ -27,9 +31,14 @@ import com.hocuscoquus.hocuscoquus.model.CalendarScheduleRecipeRequest;
 @Service
 public class CalendarService {
     private static final int MAX_CALENDAR_TEXT_LENGTH = 255;
+    private final CalendarIntegrationFactory integrationFactory;
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    public CalendarService(CalendarIntegrationFactory integrationFactory) {
+        this.integrationFactory = integrationFactory;
+    }
 
     @Transactional
     public Calendar createCalendar(
@@ -319,24 +328,34 @@ public class CalendarService {
     }
 
 
+    private CalendarIntegrationAbstract googleCalendar() {
+        return integrationFactory.getIntegration(CalendarIntegrationType.GOOGLE);
+    }
+
+    public URI getGoogleAuthorizationUrl(String state) {
+        return googleCalendar().authorize(state);
+    }
+
+    public String exchangeGoogleAuthorizationCode(String code) {
+        return googleCalendar().exchangeCode(code);
+    }
+
     @Transactional
-    public void linkGoogleCalendar(long accountId, long calendarId, String accessToken,
-            CalendarIntegrationAbstraction integration) {
+    public void linkGoogleCalendar(long accountId, long calendarId, String accessToken) {
         Calendar calendar = requireOwnedCalendarForUpdate(accountId, calendarId);
         if (calendar.getGoogleCalendarId() == null) {
-            calendar.setGoogleCalendarId(integration.connect(accessToken, calendar.getCalendarName()));
+            calendar.setGoogleCalendarId(googleCalendar().connect(accessToken, calendar.getCalendarName()));
         }
     }
 
     @Transactional
-    public CalendarIntegrationAbstraction.SyncResult syncGoogleCalendar(long accountId, long calendarId, String accessToken,
-            CalendarIntegrationAbstraction integration) {
+    public SyncResult syncGoogleCalendar(long accountId, long calendarId, String accessToken) {
         Calendar calendar = requireOwnedCalendarForUpdate(accountId, calendarId);
         if (calendar.getGoogleCalendarId() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Create the Google calendar first.");
         }
         var entries = calendar.getEntries().stream().map(CalendarEntryResponse::fromEntity).toList();
-        return integration.sync(accessToken, calendar.getGoogleCalendarId(), calendarId, entries);
+        return googleCalendar().sync(accessToken, calendar.getGoogleCalendarId(), calendarId, entries);
     }
 
     private void removeCalendarEntry(CalendarEntry entry) {
