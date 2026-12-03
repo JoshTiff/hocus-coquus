@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface RecipeRepository extends JpaRepository<Recipe, Long> {
-    Recipe findById(long recipeId);
     Recipe findByRecipeId(long recipeId);
     Recipe getRecipeByRecipeId(long recipeId);
 

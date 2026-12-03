@@ -10,7 +10,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -20,7 +19,6 @@ import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.entity.RecipeNote;
 import com.hocuscoquus.hocuscoquus.model.RecipeNoteCreateRequest;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
@@ -35,9 +33,6 @@ class AddRecipeNoteUnitTest {
 
     @Mock
     private IngredientRepository ingredientRepository;
-
-    @Mock
-    private RecipeIngredientRepository recipeIngredientRepository;
 
     @Mock
     private IngredientService ingredientService;
@@ -56,7 +51,6 @@ class AddRecipeNoteUnitTest {
         recipeService = new RecipeService(
                 ingredientService,
                 recipeRepository,
-                recipeIngredientRepository,
                 ingredientRepository);
 
         ReflectionTestUtils.setField(
