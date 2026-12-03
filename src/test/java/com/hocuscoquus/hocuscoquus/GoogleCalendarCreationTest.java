@@ -13,6 +13,8 @@ import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationFacto
 import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationGoogle;
 import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationType;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportFactory;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import org.springframework.web.util.UriComponentsBuilder;
 
 class GoogleCalendarCreationTest {
+
     @Test
     void factoryReturnsConfiguredGoogleIntegration() {
         var integration = mock(CalendarIntegrationGoogle.class);
@@ -45,7 +48,7 @@ class GoogleCalendarCreationTest {
         var builder = RestClient.builder();
         var google = MockRestServiceServer.bindTo(builder).build();
         var integration = new CalendarIntegrationGoogle("client", "secret", "http://localhost:8080/api/calendar/google/callback", builder.build());
-        var service = spy(new CalendarService(new CalendarIntegrationFactory(integration)));
+        var service = spy(new CalendarService(new CalendarIntegrationFactory(integration), mock(CalendarExportFactory.class)));
         doReturn(calendar).when(service).getCalendarForAccount(2L, 1L);
         var entities = mock(EntityManager.class);
         when(entities.find(Calendar.class, 2L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(calendar);

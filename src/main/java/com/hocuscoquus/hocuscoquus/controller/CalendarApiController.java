@@ -156,4 +156,9 @@ public class CalendarApiController {
                         calendarId,
                         request));
     }
+    
+    @GetMapping("/{calendarId}/download")
+    public ResponseEntity<?> downloadCalendar( @AuthenticationPrincipal AccountDetails details, @PathVariable long calendarId ) {
+    	return calendarService.processCalendarDownload(details, calendarId);
+    }
 }

@@ -13,6 +13,7 @@ import com.hocuscoquus.hocuscoquus.integration.calendar.CalendarIntegrationGoogl
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse.RecipeSummary;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
+import com.hocuscoquus.hocuscoquus.service.export.calendar.CalendarExportFactory;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
@@ -95,7 +96,7 @@ class GoogleCalendarSyncTest {
         var calendar = new Calendar();
         calendar.setAccount(account);
         calendar.setGoogleCalendarId("google-id");
-        var calendars = spy(new CalendarService(new CalendarIntegrationFactory(integration)));
+        var calendars = spy(new CalendarService(new CalendarIntegrationFactory(integration), mock(CalendarExportFactory.class)));
         doReturn(calendar).when(calendars).getCalendarForAccount(2L, 7L);
         var entities = mock(EntityManager.class);
         when(entities.find(Calendar.class, 2L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(calendar);
