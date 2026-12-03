@@ -41,12 +41,17 @@
 
                 <div class="calendar-actions calendar-management-actions" aria-label="Calendar management actions">
                     <a class="btn" th:href="@{/calendar-create}">Create Calendar</a>
-                    <button class="btn" type="button">Delete Calendar</button>
+                    <button id="delete-calendar-button" class="btn" type="button"
+                            th:if="${currentCalendar != null}"
+                            th:data-delete-url="@{/api/calendars/{id}(id=${currentCalendar.calendarId})}"
+                            th:data-redirect-url="@{/calendar}">Delete Calendar</button>
                     <a class="btn" th:href="@{/calendar/switch}">Switch Calendar</a>
                 </div>
 
                 <div class="calendar-actions" aria-label="Calendar actions">
-                    <button class="btn" type="button">Download</button>
+                	<a th:if="${currentCalendar != null}" th:href="@{/api/calendar/{id}/download(id=${currentCalendar.calendarId})}" th:download>
+                		<button class="btn" type="button">Download</button>
+					</a>
                     <th:block th:if="${currentCalendar != null}">
                         <form th:if="${currentCalendar.googleCalendarId == null}" method="post"
                               th:action="@{/api/calendar/{id}/google/connect(id=${currentCalendar.calendarId})}">
@@ -435,6 +440,25 @@
                     calendarStatus.textContent = '';
                     showError(errorMessage, error.message);
                 }).finally(() => setBusy(false));
+            }
+        </script>
+        <script>
+            const deleteCalendarButton = document.getElementById('delete-calendar-button');
+            if (deleteCalendarButton) {
+                deleteCalendarButton.addEventListener('click', async () => {
+                    if (!window.confirm('Delete this calendar and all of its entries?')) return;
+                    deleteCalendarButton.disabled = true;
+                    try {
+                        const response = await fetch(deleteCalendarButton.dataset.deleteUrl, { method: 'DELETE' });
+                        if (!response.ok) {
+                            throw new Error('Could not delete this calendar.');
+                        }
+                        window.location.href = deleteCalendarButton.dataset.redirectUrl;
+                    } catch (error) {
+                        deleteCalendarButton.disabled = false;
+                        document.getElementById('calendar-status').textContent = error.message;
+                    }
+                });
             }
         </script>
     </body>

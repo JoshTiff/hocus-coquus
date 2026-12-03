@@ -35,7 +35,7 @@ public class RecipeExportHandler {
 		String filename = String.join("_", r.getRecipeName().split(" ")) + ".pdf";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", r.getRecipeName() + filename);
+        headers.setContentDispositionFormData("attachment", filename);
         headers.setContentLength(file.length);
 
         return ResponseEntity.ok()
