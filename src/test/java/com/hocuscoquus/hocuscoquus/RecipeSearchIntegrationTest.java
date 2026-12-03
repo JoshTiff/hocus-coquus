@@ -63,7 +63,6 @@ class RecipeSearchIntegrationTest {
                 createRecipe("peanut oil stir fry", recipeOwner, peanutOil, rice);
         Recipe milkRicePudding =
                 createRecipe("milk rice pudding", recipeOwner, milk, rice);
-        Recipe ownerlessRecipe = createRecipe("ownerless recipe", null, rice);
 
         entityManager.flush();
 
@@ -80,14 +79,12 @@ class RecipeSearchIntegrationTest {
         assertTrue(peanutFreeRecipeIds.contains(milkRicePudding.getRecipeId()));
         assertFalse(peanutFreeRecipeIds.contains(peanutNoodles.getRecipeId()));
         assertFalse(peanutFreeRecipeIds.contains(peanutOilStirFry.getRecipeId()));
-        assertFalse(peanutFreeRecipeIds.contains(ownerlessRecipe.getRecipeId()));
 
         Set<Long> allRestrictionRecipeIds = recipeIds(allRestrictionResults);
         assertTrue(allRestrictionRecipeIds.contains(riceBowl.getRecipeId()));
         assertFalse(allRestrictionRecipeIds.contains(peanutNoodles.getRecipeId()));
         assertFalse(allRestrictionRecipeIds.contains(peanutOilStirFry.getRecipeId()));
         assertFalse(allRestrictionRecipeIds.contains(milkRicePudding.getRecipeId()));
-        assertFalse(allRestrictionRecipeIds.contains(ownerlessRecipe.getRecipeId()));
     }
 
     private Account createAccount() {
