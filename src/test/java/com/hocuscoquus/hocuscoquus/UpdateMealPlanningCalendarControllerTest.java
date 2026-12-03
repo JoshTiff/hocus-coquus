@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.hocuscoquus.hocuscoquus.config.SecurityConfig;
-import com.hocuscoquus.hocuscoquus.controller.CalendarApiController;
+import com.hocuscoquus.hocuscoquus.controller.CalendarController;
 import com.hocuscoquus.hocuscoquus.entity.Account;
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.model.CalendarEntryRecipeRequest;
@@ -36,7 +36,7 @@ import com.hocuscoquus.hocuscoquus.model.CalendarEntryResponse;
 import com.hocuscoquus.hocuscoquus.model.CalendarScheduleRecipeRequest;
 import com.hocuscoquus.hocuscoquus.service.CalendarService;
 
-@WebMvcTest(CalendarApiController.class)
+@WebMvcTest(CalendarController.class)
 @Import(SecurityConfig.class)
 class UpdateMealPlanningCalendarControllerTest {
     private static final String BASE = "/api/calendar/2";
