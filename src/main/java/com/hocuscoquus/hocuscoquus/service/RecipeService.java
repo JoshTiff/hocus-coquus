@@ -75,12 +75,16 @@ public class RecipeService {
     			.setRecipeName(request.recipeName())
     			.setRecipeDescription(request.recipeDescription())
     			.setInstructions(request.instructions())
-    			.setImage(request.image())
+                .setImage(request.image() == null || request.image().isBlank()
+                        ? null
+                        : request.image().strip())
     			.setRecipeIngredients(recipeIngredientList)
     			.setAccount(account)
     			.build();
     	 
-    	for (RecipeIngredientCreateRequest i : request.ingredients()) {
+        for (RecipeIngredientCreateRequest i : request.ingredients() == null
+                ? List.<RecipeIngredientCreateRequest>of()
+                : request.ingredients()) {
     		
     		//check if ingredient exists
 		String ingredientName = i.ingredient().trim().toLowerCase(Locale.ROOT);

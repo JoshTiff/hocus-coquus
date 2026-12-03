@@ -22,7 +22,8 @@ public class SecurityConfig {
 		http.csrf(csrf -> csrf.disable());
 
 		http.authorizeHttpRequests(
-				auth -> auth.requestMatchers("/",
+				auth -> auth.requestMatchers("/recipe/create").authenticated()
+						.requestMatchers("/",
 						"/404",
 						"/account/signup",
 						"/css/**",

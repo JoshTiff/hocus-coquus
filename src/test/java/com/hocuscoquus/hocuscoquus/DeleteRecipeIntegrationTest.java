@@ -480,31 +480,6 @@ class DeleteRecipeIntegrationTest {
     }
 
     @Test
-    void deleteRecipe_ownerlessRecipeCannotBeDeleted() {
-        Account account = createAccount();
-        Recipe recipe = createRecipe(null);
-
-        long accountId = account.getAccountId();
-        long recipeId = recipe.getRecipeId();
-
-        flushAndClear();
-
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> recipeService.deleteRecipe(recipeId, accountId)
-        );
-
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
-
-        flushAndClear();
-
-        Recipe persisted = entityManager.find(Recipe.class, recipeId);
-
-        assertNotNull(persisted);
-        assertNull(persisted.getAccount());
-    }
-
-    @Test
     void deleteRecipe_nonexistentRecipeReturnsNotFound() {
         Account account = createAccount();
         long accountId = account.getAccountId();

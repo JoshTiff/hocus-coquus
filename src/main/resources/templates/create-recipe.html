@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head('Create Recipe')}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: site-header}"></header>
+
+        <main class="panel create-recipe-page">
+            <h1 class="panel-title">Brew a Recipe</h1>
+            <form id="createRecipeForm"
+                  class="create-recipe-form"
+                  th:data-create-url="@{/api/recipe/create}"
+                  th:data-view-url-prefix="@{/recipe/}">
+                <label for="recipeName">Recipe Name</label>
+                <input id="recipeName" name="recipeName" type="text" maxlength="255" required>
+
+                <label for="recipeDescription">Recipe Description</label>
+                <textarea id="recipeDescription" name="recipeDescription" rows="3" maxlength="255"></textarea>
+
+                <label for="recipeImage">Image URL or path <span>(optional)</span></label>
+                <input id="recipeImage" name="image" type="text" maxlength="255">
+
+                <label for="recipeInstructions">Instructions</label>
+                <textarea id="recipeInstructions" name="instructions" rows="5" maxlength="255"></textarea>
+
+                <fieldset class="create-recipe-ingredients">
+                    <legend>Ingredients <span>(optional)</span></legend>
+                    <div id="recipeIngredientRows"></div>
+                    <button class="btn-outline" id="addRecipeIngredient" type="button">Add Ingredient</button>
+                </fieldset>
+
+                <p id="createRecipeError" class="create-recipe-error" role="alert" hidden></p>
+                <button class="btn create-recipe-submit" type="submit">Create Recipe</button>
+            </form>
+        </main>
+        <script th:src="@{/js/create-recipe.js}"></script>
+    </body>
+</html>

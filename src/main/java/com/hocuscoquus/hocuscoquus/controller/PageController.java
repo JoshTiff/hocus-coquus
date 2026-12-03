@@ -211,6 +211,11 @@ public class PageController {
 		return "view-recipe";
 	}
 
+	@GetMapping("/recipe/create")
+	public String createRecipe() {
+		return "create-recipe";
+	}
+
 	@GetMapping("/recipe/random")
 	public String viewRandomRecipe(@AuthenticationPrincipal AccountDetails account,
 			 Model model) {
