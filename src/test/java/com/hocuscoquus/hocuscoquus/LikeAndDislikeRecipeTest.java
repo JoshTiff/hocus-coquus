@@ -26,7 +26,6 @@ import com.hocuscoquus.hocuscoquus.entity.Reaction;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.model.ReactionType;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
@@ -46,9 +45,6 @@ class LikeAndDislikeRecipeTest {
 	private IngredientRepository ingredientRepository;
 
 	@Mock
-	private RecipeIngredientRepository recipeIngredientRepository;
-
-	@Mock
 	private IngredientService ingredientService;
 
 	@Mock
@@ -63,7 +59,6 @@ class LikeAndDislikeRecipeTest {
 		recipeService = new RecipeService(
 				ingredientService,
 				recipeRepository,
-				recipeIngredientRepository,
 				ingredientRepository);
 		ReflectionTestUtils.setField(recipeService, "entityManager", entityManager);
 

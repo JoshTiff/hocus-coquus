@@ -3,8 +3,6 @@ package com.hocuscoquus.hocuscoquus;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.List;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,7 +19,6 @@ import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.entity.RecipeIngredient;
 import com.hocuscoquus.hocuscoquus.model.RecipeRecord;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
@@ -36,9 +33,6 @@ class ScaleIngredientsUnitTest {
     private IngredientRepository ingredientRepository;
 
     @Mock
-    private RecipeIngredientRepository recipeIngredientRepository;
-
-    @Mock
     private IngredientService ingredientService;
 
     private RecipeService recipeService;
@@ -49,7 +43,6 @@ class ScaleIngredientsUnitTest {
         recipeService = new RecipeService(
                 ingredientService,
                 recipeRepository,
-                recipeIngredientRepository,
                 ingredientRepository);
 
         Account account = new Account();

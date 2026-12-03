@@ -5,7 +5,6 @@ import com.hocuscoquus.hocuscoquus.entity.CalendarEntry;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.entity.RecipeTag;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
@@ -33,9 +32,6 @@ class DeleteRecipeUnitTest {
     private RecipeRepository recipeRepository;
 
     @Mock
-    private RecipeIngredientRepository recipeIngredientRepository;
-
-    @Mock
     private IngredientRepository ingredientRepository;
 
     private RecipeService recipeService;
@@ -49,7 +45,6 @@ class DeleteRecipeUnitTest {
         recipeService = new RecipeService(
                 ingredientService,
                 recipeRepository,
-                recipeIngredientRepository,
                 ingredientRepository
         );
     }

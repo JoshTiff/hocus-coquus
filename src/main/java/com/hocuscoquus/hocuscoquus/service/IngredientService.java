@@ -7,7 +7,6 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 
 import com.hocuscoquus.hocuscoquus.entity.Ingredient;
-import com.hocuscoquus.hocuscoquus.model.IngredientModel;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
 
 @Service
@@ -39,15 +38,6 @@ public class IngredientService {
 
     public List<Ingredient> getAllIngredients() {
         return ingredientRepository.findAll();
-    }
-
-    public void deleteIngredient(long ingredientId) {
-        // TODO: add implementation for this method
-    }
-
-    public IngredientModel updateIngredient(IngredientModel ingredient) {
-       // TODO: add implementation for this method
-        return new IngredientModel();
     }
     
     public Ingredient getIngredientByName(String name) {

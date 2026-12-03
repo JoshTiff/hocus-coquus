@@ -37,7 +37,6 @@ import com.hocuscoquus.hocuscoquus.model.RecipeNoteUpdateRequest;
 import com.hocuscoquus.hocuscoquus.model.RecipeRecord;
 import com.hocuscoquus.hocuscoquus.model.RecipeTagUpdateRequest;
 import com.hocuscoquus.hocuscoquus.repository.IngredientRepository;
-import com.hocuscoquus.hocuscoquus.repository.RecipeIngredientRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeRepository;
 import com.hocuscoquus.hocuscoquus.repository.RecipeTagRepository;
 
@@ -59,7 +58,7 @@ public class RecipeService {
     private EntityManager entityManager;
 
     // TODO: review/add constructor(s)
-    public RecipeService(IngredientService ingredientService, RecipeRepository recipeRepository, RecipeIngredientRepository recipeIngredientRepository, IngredientRepository ingredientRepository) {
+    public RecipeService(IngredientService ingredientService, RecipeRepository recipeRepository, IngredientRepository ingredientRepository) {
     	this.ingredientService = Objects.requireNonNull(ingredientService);
     	this.recipeRepository = Objects.requireNonNull(recipeRepository);
     	this.ingredientRepository = Objects.requireNonNull(ingredientRepository);
