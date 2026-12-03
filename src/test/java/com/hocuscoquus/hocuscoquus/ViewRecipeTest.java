@@ -111,6 +111,19 @@ public class ViewRecipeTest {
     }
 
     @Test
+    void guestNavbarHidesAccountAndCalendarOnBrowseAndLoginPages() throws Exception {
+        mockMvc.perform(get("/browse-recipes"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"/account\""))))
+                .andExpect(content().string(not(containsString("href=\"/calendar\""))));
+
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"/account\""))))
+                .andExpect(content().string(not(containsString("href=\"/calendar\""))));
+    }
+
+    @Test
     void homePageDisplaysTheAuthenticatedUsersPantry() throws Exception {
         Ingredient ingredient = new Ingredient();
         ingredient.setIngredientName("home-pantry-" + account.getAccountId());
