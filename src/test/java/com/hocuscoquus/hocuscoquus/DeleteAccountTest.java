@@ -98,12 +98,18 @@ public class DeleteAccountTest {
         // Confirm that account exists
         assertFalse(accountRepository.findById(id).isArchived());
 
-        // Delete the e=account
+        // Delete the account
         accountService.deleteAccount(id, email, PASSWORD);
 
         // Account still exists, but is archived
         Account after = accountRepository.findById(id);
         assertNotNull(after);
         assertTrue(after.isArchived());
+
+        // Confirm account can still be retrieved by email
+        assertNotNull(accountRepository.findByEmail(email));
+
+        // Confirm account can no longer log in
+        assertFalse(new AccountDetails(after).isEnabled());
     }
 }
