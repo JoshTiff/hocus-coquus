@@ -166,21 +166,21 @@
                             <ul class="recipe-note-list"
                                 id="recipe-note-list"
                                 th:if="${recipe.visibleRecipeNotes != null and !#lists.isEmpty(recipe.visibleRecipeNotes)}">
-                                <li th:each="recipeNote : ${recipe.visibleRecipeNotes}"
+                                <li th:each="recipeNote : ${recipe.visibleRecipeNotes}" class="recipe-note-listitem"
                                   th:data-recipe-note-id="${recipeNote.getRecipeNoteId()}">
-                                        <span th:text="${recipeNote.message}">Recipe note</span>
+                                    <span class="recipe-note" th:text="${recipeNote.message}">Recipe note</span>
                                     <input type="text" class="recipe-note-update-textfield"
                                            name="recipe-note-update-textfield"
                                            maxlength="255" hidden
-                                            th:value="${recipeNote.message}">
-                                    <button class="btn recipe-tag-add recipe-note-delete"
-                                      style="float: right">
-                                        Delete
-                                    </button>
-                                    <button class="btn recipe-tag-add recipe-note-update"
-                                        style="float: right">
-                                        Update
-                                    </button>
+                                           th:value="${recipeNote.message}">
+                                    <div class="recipe-note-buttons" hidden>
+                                        <button class="btn recipe-tag-add recipe-note-update">
+                                            Update
+                                        </button>
+                                        <button class="btn recipe-tag-add recipe-note-delete">
+                                            Delete
+                                        </button>
+                                    </div>
                                 </li>
                             </ul>
                             <p class="empty-section"

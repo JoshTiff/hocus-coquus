@@ -32,7 +32,7 @@ if (recipeNoteForm) {
                 if (response.status === 404) {
                     throw new Error('This recipe could not be found.');
                 }
-                throw new Error('Could not add the recipe note. Please try again.');
+                throw new Error('Could not add the recipe note.');
             }
             window.location.reload();
             recipeNoteStatus.textContent = 'Recipe note added!';
@@ -77,6 +77,7 @@ if (recipeNoteList) {
             if (list.childElementCount == 0) {
                 list.remove();
             }
+            item.querySelector(".recipe-note-buttons").hidden = true;
         }
     });
 }
@@ -124,5 +125,22 @@ if (recipeNoteList) {
         }
         recipe_note.hidden = !recipe_note.hidden;
         textfield.hidden = !textfield.hidden;
+    });
+}
+
+// Show/Hide Recipe Note Buttons
+if (recipeNoteList) {
+    recipeNoteList.addEventListener('click', async (event) => {
+        const recipe_note_listitem = event.target.closest('.recipe-note-listitem');
+        if (!recipe_note_listitem) {
+            return;
+        }
+        const recipe_note = recipe_note_listitem.querySelector('.recipe-note');
+        const textfield = recipe_note_listitem.querySelector(".recipe-note-update-textfield");
+        const buttons = recipe_note_listitem.querySelector(".recipe-note-buttons");
+        // Only invert the state of the recipe note buttons menu if the text field is hidden.
+        if (textfield.hidden) {
+            buttons.hidden = !buttons.hidden;
+        }
     });
 }
