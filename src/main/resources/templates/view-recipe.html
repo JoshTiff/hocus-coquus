@@ -164,20 +164,39 @@
                         <section class="recipe-section notes-section">
                             <h2>Notes</h2>
                             <ul class="recipe-note-list"
+                                id="recipe-note-list"
                                 th:if="${recipe.visibleRecipeNotes != null and !#lists.isEmpty(recipe.visibleRecipeNotes)}">
                                 <li th:each="recipeNote : ${recipe.visibleRecipeNotes}"
-                                    th:text="${recipeNote.message}">Recipe note</li>
+                                  th:data-recipe-note-id="${recipeNote.getRecipeNoteId()}">
+                                        <span th:text="${recipeNote.message}">Recipe note</span>
+                                    <input type="text" class="recipe-note-update-textfield"
+                                           name="recipe-note-update-textfield"
+                                           maxlength="255" hidden
+                                            th:value="${recipeNote.message}">
+                                    <button class="btn recipe-tag-add recipe-note-delete"
+                                      style="float: right">
+                                        Delete
+                                    </button>
+                                    <button class="btn recipe-tag-add recipe-note-update"
+                                        style="float: right">
+                                        Update
+                                    </button>
+                                </li>
                             </ul>
                             <p class="empty-section"
                                th:if="${recipe.visibleRecipeNotes == null or #lists.isEmpty(recipe.visibleRecipeNotes)}">
                                 No notes have been added yet.
-                                <form id="add-note-form"
-                                  th:data-recipe-id="${recipe.recipeId}">
-                                    <input type="text" id="recipe-note-content" name="recipe-note-content">
-                                    <button id="recipe-note-add-button" class="btn" type="submit">+</button>
-                                    <p id="recipe-note-status" class="recipe-share-status" role="status" aria-live="polite"></p>
-                                    <p id="recipe-note-error" class="recipe-share-error" role="alert" hidden></p>
-                                 </form>
+                                <div style="text-align: center" sec:authorize="isAuthenticated()">
+                                    <form id="add-note-form"
+                                      th:data-recipe-id="${recipe.recipeId}">
+                                        <input type="text" id="recipe-note-content" name="recipe-note-content"
+                                           placeholder="Add a new recipe note..." style="float: center"
+                                           maxlength="255">
+                                        <button id="recipe-note-add-button" class="btn recipe-tag-add" type="submit">+</button>
+                                        <p id="recipe-note-status" class="recipe-share-status" role="status" aria-live="polite"></p>
+                                        <p id="recipe-note-error" class="recipe-share-error" role="alert" hidden></p>
+                                    </form>
+                                </div>
                             </p>
                             <p class="empty-section" sec:authorize="!isAuthenticated()">
                                 <a th:href="@{/login}">Log in</a> to add a note.
@@ -308,6 +327,7 @@
                 </div>
             </article>
         </main>
+        <script th:src="@{/js/view-recipe-recipe-notes.js}"></script>
         <script>
             const reactionSection = document.querySelector('.recipe-reactions');
             if (reactionSection) {
@@ -865,53 +885,6 @@
                         submitButton.disabled = false;
                         cancelButton.disabled = false;
                         showCreateCalendarButton.disabled = false;
-                    }
-                });
-            }
-
-            const recipeNoteForm = document.getElementById('add-note-form');
-            if (recipeNoteForm) {
-                const recipeNoteContent = document.getElementById('recipe-note-content');
-                const recipeNoteSubmitButton = document.getElementById('recipe-note-add-button');
-                const recipeNoteStatus = document.getElementById('recipe-note-status');
-                const recipeNoteError = document.getElementById('recipe-note-error');
-                const recipeId = Number(recipeNoteForm.dataset.recipeId);
-                recipeNoteForm.addEventListener('submit', async (event) => {
-                    event.preventDefault();
-                    if (recipeNoteSubmitButton.disabled) {
-                        return;
-                    }
-
-                    recipeNoteSubmitButton.disabled = true;
-                    recipeNoteStatus.textContent = 'Preparing your recipe note...';
-                    recipeNoteError.hidden = true;
-
-                    try {
-                        const response = await fetch('/api/recipe-note/create', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                recipeId: recipeId,
-                                message: recipeNoteContent.value
-                            })
-                        });
-
-                        if (!response.ok) {
-                            if (response.status === 404) {
-                                throw new Error('This recipe could not be found.');
-                            }
-                            throw new Error('Could not add the recipe note. Please try again.');
-                        }
-                        window.location.reload();
-                        recipeNoteStatus.textContent = 'Recipe note added!';
-                    } catch (error) {
-                        recipeNoteStatus.textContent = '';
-                        recipeNoteError.textContent = error.message || 'Could not prepare the recipe email. Please try again.';
-                        recipeNoteError.hidden = false;
-                    } finally { // button is re-enabled after success or failure, so can retry
-                        recipeNoteSubmitButton.disabled = false;
                     }
                 });
             }
