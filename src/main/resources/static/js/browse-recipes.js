@@ -48,8 +48,6 @@
                             'Add dietary restrictions',
                             browseSearchForm.dataset.accountUrl
                         );
-                    } else if (selectedType === 'INGREDIENTS') {
-                        showSearchMessage('Ingredient search is not available yet.');
                     }
                 };
 
@@ -76,7 +74,7 @@
                 searchType.addEventListener('change', () => updateSearchControls(true));
                 browseSearchForm.addEventListener('submit', (event) => {
                     const selectedType = searchType.value;
-                    if (selectedType === 'NAME') {
+                    if (selectedType === 'NAME' || (selectedType === 'INGREDIENTS' && isAuthenticated)) {
                         return;
                     }
                     if (selectedType !== 'DIETARY_RESTRICTION'

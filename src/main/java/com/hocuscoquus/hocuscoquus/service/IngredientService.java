@@ -3,6 +3,7 @@ package com.hocuscoquus.hocuscoquus.service;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -40,11 +41,12 @@ public class IngredientService {
         return ingredientRepository.findAll();
     }
     
+    public Optional<Ingredient> findIngredientByName(String name) {
+        return Optional.ofNullable(ingredientRepository.findByIngredientName(name.strip().toLowerCase(Locale.ROOT)));
+    }
+
     public Ingredient getIngredientByName(String name) {
-    	Ingredient i = ingredientRepository.findByIngredientName(name);
-    	if (i == null) {
-    		throw new RuntimeException("Ingredient '" + name + "'not found");
-    	}
-    	return i;
+        return findIngredientByName(name)
+                .orElseThrow(() -> new RuntimeException("Ingredient '" + name + "'not found"));
     }
 }

@@ -154,8 +154,15 @@ public class PageController {
 				searchMessage = "You must be logged in to use ingredient search.";
 				searchMessageLink = "LOGIN";
 				searchMessageLinkText = "Log in";
+			} else if (query.isBlank()) {
+				searchMessage = "Enter an ingredient name to search.";
 			} else {
-				searchMessage = "Ingredient search is not available yet.";
+				String name = query.strip();
+				model.addAttribute("searchQuery", name);
+				var ingredient = ingredientService.findIngredientByName(name);
+				if (ingredient.isPresent()) {
+					recipes = new PageImpl<>(recipeSearchService.searchRecipesByIngredients(List.of(ingredient.get())));
+				}
 			}
 		} else if ("DIETARY_RESTRICTION".equals(searchType)) {
 			if (account == null) {
