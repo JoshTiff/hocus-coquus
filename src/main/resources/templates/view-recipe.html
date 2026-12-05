@@ -164,13 +164,39 @@
                         <section class="recipe-section notes-section">
                             <h2>Notes</h2>
                             <ul class="recipe-note-list"
+                                id="recipe-note-list"
                                 th:if="${recipe.visibleRecipeNotes != null and !#lists.isEmpty(recipe.visibleRecipeNotes)}">
-                                <li th:each="recipeNote : ${recipe.visibleRecipeNotes}"
-                                    th:text="${recipeNote.message}">Recipe note</li>
+                                <li th:each="recipeNote : ${recipe.visibleRecipeNotes}" class="recipe-note-listitem"
+                                  th:data-recipe-note-id="${recipeNote.getRecipeNoteId()}">
+                                    <span class="recipe-note" th:text="${recipeNote.message}">Recipe note</span>
+                                    <input type="text" class="recipe-note-update-textfield"
+                                           name="recipe-note-update-textfield"
+                                           maxlength="255" hidden
+                                           th:value="${recipeNote.message}">
+                                    <div class="recipe-note-buttons" hidden>
+                                        <button class="btn recipe-tag-add recipe-note-update">
+                                            Update
+                                        </button>
+                                        <button class="btn recipe-tag-add recipe-note-delete">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </li>
                             </ul>
                             <p class="empty-section"
                                th:if="${recipe.visibleRecipeNotes == null or #lists.isEmpty(recipe.visibleRecipeNotes)}">
                                 No notes have been added yet.
+                                <div style="text-align: center" sec:authorize="isAuthenticated()">
+                                    <form id="add-note-form"
+                                      th:data-recipe-id="${recipe.recipeId}">
+                                        <input type="text" id="recipe-note-content" name="recipe-note-content"
+                                           placeholder="Add a new recipe note..." style="float: center"
+                                           maxlength="255">
+                                        <button id="recipe-note-add-button" class="btn recipe-tag-add" type="submit">+</button>
+                                        <p id="recipe-note-status" class="recipe-share-status" role="status" aria-live="polite"></p>
+                                        <p id="recipe-note-error" class="recipe-share-error" role="alert" hidden></p>
+                                    </form>
+                                </div>
                             </p>
                             <p class="empty-section" sec:authorize="!isAuthenticated()">
                                 <a th:href="@{/login}">Log in</a> to add a note.
@@ -301,6 +327,7 @@
                 </div>
             </article>
         </main>
+        <script th:src="@{/js/view-recipe-recipe-notes.js}"></script>
         <script>
             const reactionSection = document.querySelector('.recipe-reactions');
             if (reactionSection) {
