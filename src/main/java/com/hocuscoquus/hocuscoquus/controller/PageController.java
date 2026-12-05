@@ -10,6 +10,7 @@ import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeSearchService;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -117,6 +118,7 @@ public class PageController {
 	@GetMapping("/search")
 	public String search(
 			@RequestParam(required = false) String searchType,
+			@RequestParam(defaultValue = "") String query,
 			@RequestParam(required = false) List<Long> dietaryRestrictionIds,
 			@RequestParam(defaultValue = "0") int page,
 			@AuthenticationPrincipal AccountDetails account,
@@ -140,7 +142,13 @@ public class PageController {
 			searchMessageLink = "BROWSE";
 			searchMessageLinkText = "Browse recipes";
 		} else if ("NAME".equals(searchType)) {
-			searchMessage = "Name search is not available yet.";
+			if (query.isBlank()) {
+				searchMessage = "Enter a recipe name to search.";
+			} else {
+				String name = query.strip();
+				recipes = new PageImpl<>(recipeSearchService.searchRecipesByName(name));
+				model.addAttribute("searchQuery", name);
+			}
 		} else if ("INGREDIENTS".equals(searchType)) {
 			if (account == null) {
 				searchMessage = "You must be logged in to use ingredient search.";
@@ -171,7 +179,7 @@ public class PageController {
 			searchMessage = "Select a valid search type.";
 		}
 
-		if (recipes.getTotalPages() > 0 && page >= recipes.getTotalPages()) {
+		if (dietarySearchActive && recipes.getTotalPages() > 0 && page >= recipes.getTotalPages()) {
 			recipes = recipeSearchService.searchRecipesByDietaryRestrictions(
 					dietaryRestrictions, dietaryRestrictionIds,
 					PageRequest.of(recipes.getTotalPages() - 1, BROWSE_PAGE_SIZE));

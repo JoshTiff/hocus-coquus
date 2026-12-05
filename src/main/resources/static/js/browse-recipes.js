@@ -50,10 +50,6 @@
                         );
                     } else if (selectedType === 'INGREDIENTS') {
                         showSearchMessage('Ingredient search is not available yet.');
-                    } else if (selectedType === 'NAME') {
-                        showSearchMessage('Name search is not available yet.');
-                    } else {
-                        searchMessage.hidden = true;
                     }
                 };
 
@@ -80,6 +76,9 @@
                 searchType.addEventListener('change', () => updateSearchControls(true));
                 browseSearchForm.addEventListener('submit', (event) => {
                     const selectedType = searchType.value;
+                    if (selectedType === 'NAME') {
+                        return;
+                    }
                     if (selectedType !== 'DIETARY_RESTRICTION'
                             || !isAuthenticated
                             || !hasRestrictions) {
