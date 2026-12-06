@@ -2,6 +2,7 @@ package com.hocuscoquus.hocuscoquus.controller;
 
 import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.entity.DietaryRestriction;
+import com.hocuscoquus.hocuscoquus.entity.Ingredient;
 import com.hocuscoquus.hocuscoquus.entity.Reaction;
 import com.hocuscoquus.hocuscoquus.entity.Recipe;
 import com.hocuscoquus.hocuscoquus.model.IngredientCreateDto;
@@ -10,17 +11,21 @@ import com.hocuscoquus.hocuscoquus.service.IngredientService;
 import com.hocuscoquus.hocuscoquus.service.RecipeSearchService;
 import com.hocuscoquus.hocuscoquus.service.RecipeService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Controller
@@ -116,7 +121,10 @@ public class PageController {
 
 	@GetMapping("/search")
 	public String search(
+			@RequestParam MultiValueMap<String, String> params,
 			@RequestParam(required = false) String searchType,
+			@RequestParam(defaultValue = "") String query,
+			@RequestParam(defaultValue = "false") boolean usePantry,
 			@RequestParam(required = false) List<Long> dietaryRestrictionIds,
 			@RequestParam(defaultValue = "0") int page,
 			@AuthenticationPrincipal AccountDetails account,
@@ -140,14 +148,31 @@ public class PageController {
 			searchMessageLink = "BROWSE";
 			searchMessageLinkText = "Browse recipes";
 		} else if ("NAME".equals(searchType)) {
-			searchMessage = "Name search is not available yet.";
-		} else if ("INGREDIENTS".equals(searchType)) {
-			if (account == null) {
-				searchMessage = "You must be logged in to use ingredient search.";
-				searchMessageLink = "LOGIN";
-				searchMessageLinkText = "Log in";
+			if (query.isBlank()) {
+				searchMessage = "Enter a recipe name to search.";
 			} else {
-				searchMessage = "Ingredient search is not available yet.";
+				String name = query.strip();
+				recipes = new PageImpl<>(recipeSearchService.searchRecipesByName(name));
+				model.addAttribute("searchQuery", name);
+			}
+		} else if ("INGREDIENTS".equals(searchType)) {
+			List<Ingredient> ingredients = new ArrayList<>();
+			List<String> names = new ArrayList<>(Arrays.asList(query.split(",")));
+			if (usePantry) {
+				if (account == null) {
+					names.addAll(params.getOrDefault("ingredient", List.of()));
+				} else {
+					ingredients.addAll(accountService.getPantryIngredientsForAccount(account.getAccountId()));
+				}
+			}
+			names.removeIf(String::isBlank);
+			for (String name : names) {
+				ingredientService.findIngredientByName(name).ifPresent(ingredients::add);
+			}
+			if (!ingredients.isEmpty()) {
+				recipes = new PageImpl<>(recipeSearchService.searchRecipesByIngredients(ingredients));
+			} else if (names.isEmpty()) {
+				searchMessage = "Enter ingredients or include a pantry with ingredients to search.";
 			}
 		} else if ("DIETARY_RESTRICTION".equals(searchType)) {
 			if (account == null) {
@@ -171,7 +196,7 @@ public class PageController {
 			searchMessage = "Select a valid search type.";
 		}
 
-		if (recipes.getTotalPages() > 0 && page >= recipes.getTotalPages()) {
+		if (dietarySearchActive && recipes.getTotalPages() > 0 && page >= recipes.getTotalPages()) {
 			recipes = recipeSearchService.searchRecipesByDietaryRestrictions(
 					dietaryRestrictions, dietaryRestrictionIds,
 					PageRequest.of(recipes.getTotalPages() - 1, BROWSE_PAGE_SIZE));
