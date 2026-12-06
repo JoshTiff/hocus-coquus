@@ -2,6 +2,7 @@
             if (browseSearchForm) {
                 const searchType = document.getElementById('browse-search-type');
                 const searchInput = document.getElementById('browse-search-input');
+                const includePantry = document.getElementById('browse-include-pantry');
                 const dietaryOptions = document.getElementById('browse-dietary-options');
                 const dietaryRestrictionList = document.getElementById('browse-dietary-restrictions');
                 const dietaryRestrictions = Array.from(
@@ -27,8 +28,12 @@
                 const updateSearchControls = (showMessage) => {
                     const selectedType = searchType.value;
                     const dietarySearch = selectedType === 'DIETARY_RESTRICTION';
-                    const loginRequired = !isAuthenticated && selectedType !== 'NAME';
-                    searchInput.disabled = dietarySearch || loginRequired;
+                    const loginRequired = !isAuthenticated && dietarySearch;
+                    const ingredientSearch = selectedType === 'INGREDIENTS';
+                    includePantry.labels[0].hidden = !ingredientSearch;
+                    includePantry.disabled = !ingredientSearch;
+                    searchInput.placeholder = ingredientSearch ? 'Ingredients, separated by commas' : 'Search recipes';
+                    searchInput.disabled = dietarySearch;
                     searchInput.classList.toggle('browse-search-input-disabled', searchInput.disabled);
                     dietaryOptions.hidden = !dietarySearch || !isAuthenticated;
 
@@ -74,12 +79,19 @@
                 searchType.addEventListener('change', () => updateSearchControls(true));
                 browseSearchForm.addEventListener('submit', (event) => {
                     const selectedType = searchType.value;
-                    if (selectedType === 'NAME' || (selectedType === 'INGREDIENTS' && isAuthenticated)) {
-                        return;
-                    }
-                    if (selectedType !== 'DIETARY_RESTRICTION'
-                            || !isAuthenticated
-                            || !hasRestrictions) {
+                    if (selectedType === 'INGREDIENTS' && includePantry.checked && !isAuthenticated) {
+                        event.preventDefault();
+                        const url = new URL(browseSearchForm.action);
+                        url.search = new URLSearchParams(new FormData(browseSearchForm)).toString();
+                        try {
+                            const pantry = JSON.parse(sessionStorage.getItem('hocus-coquus.guest-pantry') || '[]');
+                            pantry.forEach((ingredient) => url.searchParams.append('ingredient', ingredient.name));
+                        } catch {
+                            showSearchMessage('Could not read your temporary pantry. Open the home page to restore it.');
+                            return;
+                        }
+                        window.location.assign(url);
+                    } else if (selectedType === 'DIETARY_RESTRICTION' && (!isAuthenticated || !hasRestrictions)) {
                         event.preventDefault();
                         updateSearchControls(true);
                         return;
