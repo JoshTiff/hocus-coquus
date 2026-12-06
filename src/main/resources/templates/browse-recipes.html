@@ -27,6 +27,10 @@
                 <label class="browse-search-label" for="browse-search-input">Search text</label>
                 <input id="browse-search-input" name="query" type="search" placeholder="Search recipes"
                        th:disabled="${searchType == 'DIETARY_RESTRICTION'}" />
+                <label hidden>
+                    <input id="browse-include-pantry" name="usePantry" type="checkbox" value="true" checked disabled />
+                    Include my pantry
+                </label>
                 <div id="browse-dietary-options"
                      class="browse-dietary-options"
                      th:hidden="${searchType != 'DIETARY_RESTRICTION' or !isAuthenticated}">

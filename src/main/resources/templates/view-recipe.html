@@ -22,7 +22,7 @@
         <header th:replace="~{fragments/layout :: site-header}"></header>
 
         <main class="recipe-page">
-            <a class="recipe-back-link" th:href="@{/}">&larr; Back to recipes</a>
+            <a class="recipe-back-link" th:href="@{/browse-recipes}">&larr; Back to recipes</a>
 
             <article class="recipe-view">
                 <div th:if="${fail}" class="fail" th:text="${fail}"></div>

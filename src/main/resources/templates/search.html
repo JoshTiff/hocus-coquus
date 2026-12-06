@@ -5,7 +5,8 @@
         <header th:replace="~{fragments/layout :: site-header}"></header>
 
         <main class="panel browse-page search-results-page">
-            <h1 class="browse-page-title">Search Results</h1>
+            <h1 class="browse-page-title"
+                th:text="${searchQuery != null} ? |Search results for ${searchQuery}| : 'Search Results'">Search Results</h1>
             <a class="search-back-link" th:href="@{/browse-recipes}">
                 <span class="search-back-arrow" aria-hidden="true">&larr;</span>
                 <span>Back to Browse Recipes</span>
