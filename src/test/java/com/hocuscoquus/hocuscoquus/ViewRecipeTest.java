@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.containsString;
@@ -44,6 +45,8 @@ public class ViewRecipeTest {
     AccountService accountService;
 
     Account account;
+    String accountEmail;
+    final String accountPassword = "storedHash";
 
     Long recipeID = null;
     final String recipeName = "Cheese Hot Dish";
@@ -52,7 +55,8 @@ public class ViewRecipeTest {
 
     @BeforeEach
     void before() {
-        account = accountService.createAccount("Test", "test@example.com", "storedHash");
+        accountEmail = "view-recipe-" + UUID.randomUUID() + "@example.com";
+        account = accountService.createAccount("Test", accountEmail, accountPassword);
         Recipe recipe = Recipe.builder()
                 .setRecipeName(recipeName)
                 .setRecipeDescription(recipeDescription)
@@ -97,7 +101,10 @@ public class ViewRecipeTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("recipe-edit-button")));
 
-        Account otherAccount = accountService.createAccount("Other", "other@example.com", "storedHash");
+        Account otherAccount = accountService.createAccount(
+                "Other",
+                "view-recipe-other-" + UUID.randomUUID() + "@example.com",
+                accountPassword);
         mockMvc.perform(get("/recipe/" + recipeID).with(user(new AccountDetails(otherAccount))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("recipe-edit-button"))));
@@ -144,7 +151,7 @@ public class ViewRecipeTest {
         mockMvc.perform(get("/account").with(user(new AccountDetails(account))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"Test\"")))
-                .andExpect(content().string(containsString("value=\"test@example.com\"")))
+                .andExpect(content().string(containsString("value=\"" + accountEmail + "\"")))
                 .andExpect(content().string(containsString("readonly")))
                 .andExpect(content().string(not(containsString("John Doe"))))
                 .andExpect(content().string(not(containsString("passwordplaceholder"))))
@@ -171,7 +178,7 @@ public class ViewRecipeTest {
     void successfulLoginRedirectsToTheHomePage() throws Exception {
         mockMvc.perform(post("/login")
                         .param("email", account.getEmail())
-                        .param("password", "storedHash"))
+                        .param("password", accountPassword))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/index"));
     }

@@ -220,6 +220,9 @@
                                         th:data-print-url="@{/api/recipe/{recipeId}/print(recipeId=${recipeId})}">
                                     Print recipe
                                 </button>
+                                <a class="btn" th:href="@{/api/recipe/download(recipeId=${recipeId})}">
+                                    Download recipe
+                                </a>
                                 <p id="recipe-print-error" class="recipe-share-error" role="alert" hidden></p>
                             </div>
                             <iframe id="recipe-print-frame" class="recipe-print-frame"

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,7 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,7 +27,7 @@ import com.hocuscoquus.hocuscoquus.entity.AccountDetails;
 import com.hocuscoquus.hocuscoquus.handler.RecipeExportHandler;
 import com.hocuscoquus.hocuscoquus.service.RecipeExportService;
 
-/** Tests the HTTP endpoint for sharing a recipe by email. */
+/** Tests the HTTP endpoints for exporting recipes. */
 @WebMvcTest(RecipeExportController.class)
 @Import(SecurityConfig.class)
 class RecipeExportControllerTest {
@@ -94,6 +97,20 @@ class RecipeExportControllerTest {
                     """))
                 .andExpect(status().isOk())
                 .andExpect(content().string("mailto:friend@example.com?subject=Recipe"));
+    }
+
+    @Test
+    void downloadRecipe_allowsUnauthenticatedUser() throws Exception {
+        when(recipeExportHandler.processRecipeDownloadRequest(7L))
+                .thenReturn(ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=recipe.pdf")
+                        .contentType(MediaType.APPLICATION_PDF)
+                        .body(new byte[] {1, 2, 3}));
+
+        mockMvc.perform(get("/api/recipe/download").param("recipeId", "7"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes(new byte[] {1, 2, 3}));
     }
 
     /**

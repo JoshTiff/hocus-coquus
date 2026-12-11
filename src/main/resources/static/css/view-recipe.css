@@ -263,15 +263,21 @@
 }
 
 .recipe-print-controls {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.65rem;
     margin-top: 1rem;
 }
 
 .recipe-print-controls .btn {
-    justify-self: start;
     padding: 0.8rem 1.5rem;
     cursor: pointer;
+}
+
+.recipe-print-controls .recipe-share-error {
+    flex-basis: 100%;
+    margin: 0;
 }
 
 .recipe-print-controls .btn:focus-visible {
@@ -512,9 +518,6 @@ button.recipe-tag {
         font-size: 0.85rem;
     }
 
-    .recipe-print-controls .btn {
-        justify-self: stretch;
-    }
 }
 
 .fail {
