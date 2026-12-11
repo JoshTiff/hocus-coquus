@@ -39,6 +39,7 @@ public class SecurityConfig {
 						"/recipe/*",
 						"/recipe/similarto/*",
 						"/api/recipe/*/print",
+						"/api/recipe/download",
 						"/api/recipe/*/share/email",
 						"/browse-recipes",
 						"/search",
